@@ -1,0 +1,31 @@
+/* AgentBlocks theme: college scratchbook.
+   Paper ground, navy ink, red pen accent, highlighter colours per block group.
+   Lexend everywhere for readability; weight, not fancy fonts, carries hierarchy. */
+:root {
+  color-scheme: light;
+  --bg: #F6F4F1;
+  --paper: #fffdf9;
+  --ink: #0F3473;
+  --ink-fixed: #0F3473; /* text on highlighter fills, same in both themes */
+  --soft: #5a6b8f;
+  --red: #C62839;
+  --grid: rgba(15, 52, 115, .09);
+  --yel: #FFE36E;
+  --mint: #A8E6C9;
+  --pink: #FFC2D1;
+  --sky: #B9DBFF;
+  --font: 'Lexend', system-ui, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    color-scheme: dark;
+    --bg: #141a2b; --paper: #1b2338; --ink: #dfe7ff; --soft: #9fb0d6; --red: #ff6b78;
+    --grid: rgba(223, 231, 255, .07); --yel: #e8cf5c; --mint: #8fd3b4; --pink: #f0a8ba; --sky: #9cc6f2;
+  }
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #141a2b; --paper: #1b2338; --ink: #dfe7ff; --soft: #9fb0d6; --red: #ff6b78;
+  --grid: rgba(223, 231, 255, .07); --yel: #e8cf5c; --mint: #8fd3b4; --pink: #f0a8ba; --sky: #9cc6f2;
+}
