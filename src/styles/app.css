@@ -139,7 +139,19 @@ input[type=range] {
 }
 
 .top h1 span {
-  background: linear-gradient(transparent 55%, var(--yel) 55%)
+  display: inline-block;
+  background: var(--yel);
+  color: var(--ink-fixed);
+  padding: 2px 12px 4px;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: rotate(-1deg)
+}
+
+.sub {
+  margin: 10px 0 0;
+  color: var(--soft);
+  font-size: 15px
 }
 
 .sub {
