@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { LESSONS } from './data/lessons'
 import type { BlockKind } from './data/blocks'
+import { LESSONS } from './data/lessons'
 import { LearnView } from './learn/LearnView'
-import { Playground } from './playground/Playground'
 import type { PlaygroundHandle } from './playground/Playground'
-import { ModeContext } from './playground/mode'
+import { Playground } from './playground/Playground'
 import type { Mode } from './playground/mode'
+import { ModeContext } from './playground/mode'
 import { useProgress } from './state/progress'
 
 type View = 'learn' | 'play'
@@ -43,6 +43,8 @@ export default function App() {
             <button className="run" onClick={() => pg.current?.run()}>▶ Run</button>
             <button onClick={() => pg.current?.reset()}>Reset example</button>
             <button onClick={() => pg.current?.clear()}>Clear</button>
+            <button onClick={() => pg.current?.exportFile()} title="Download this canvas as a JSON file">{mode === 'build' ? 'Export JSON' : 'Save to file'}</button>
+            <button onClick={() => pg.current?.openFile()} title="Open a canvas JSON file">{mode === 'build' ? 'Import JSON' : 'Open file'}</button>
           </>}
         </div>
       </header>
