@@ -138,6 +138,7 @@ input[type=range] {
   font-weight: 800
 }
 
+/* title as a highlighter label: navy ink on yellow in both themes, so it always reads clearly */
 .top h1 span {
   display: inline-block;
   background: var(--yel);
@@ -150,12 +151,6 @@ input[type=range] {
 
 .sub {
   margin: 10px 0 0;
-  color: var(--soft);
-  font-size: 15px
-}
-
-.sub {
-  margin: 4px 0 0;
   color: var(--soft);
   font-size: 15px
 }
@@ -896,4 +891,174 @@ textarea {
     animation: none !important;
     transition: none !important
   }
+}
+
+/* welcome pop up: a pinned notebook page with the builder card further down */
+.welcome {
+  width: min(620px, calc(100% - 24px));
+  max-height: calc(100% - 32px);
+  padding: 0;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  overflow-y: auto;
+  overflow-x: hidden
+}
+
+.welcome::backdrop {
+  background: rgba(15, 52, 115, .45)
+}
+
+/* navy ink wash; ::backdrop cannot read theme tokens in every browser */
+.welcome[open] {
+  animation: welcome-in .25s ease-out
+}
+
+@keyframes welcome-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px)
+  }
+}
+
+.welcome-body {
+  position: relative;
+  padding: 32px clamp(18px, 5vw, 40px) 28px;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px);
+  background-size: 100% 28px
+}
+
+.welcome-body::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 110px;
+  height: 22px;
+  transform: translateX(-50%) rotate(-2deg);
+  background: color-mix(in srgb, var(--pink) 75%, transparent)
+}
+
+.welcome-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  min-width: 44px;
+  padding: 0
+}
+
+.welcome h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(24px, 4vw, 32px);
+  line-height: 1.15;
+  font-weight: 800
+}
+
+.welcome h2 span {
+  background: linear-gradient(transparent 84%, var(--yel) 84%)
+}
+
+/* thin marker under the words, readable in both themes */
+.welcome-lead {
+  margin: 0 0 16px;
+  font-size: 17px
+}
+
+.welcome-points {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px
+}
+
+.welcome-points li {
+  padding: 10px 12px;
+  border-left: 5px solid var(--red);
+  background: var(--bg)
+}
+
+.welcome-points b {
+  font-weight: 700
+}
+
+.welcome-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px
+}
+
+.welcome-more {
+  margin: 24px 0 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--soft)
+}
+
+.author {
+  position: relative;
+  margin-top: 8px;
+  padding: 20px 18px 16px;
+  background: var(--sky);
+  color: var(--ink-fixed);
+  transform: rotate(-.6deg);
+  box-shadow: 3px 3px 0 var(--ink)
+}
+
+.author::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 20px;
+  width: 80px;
+  height: 18px;
+  transform: rotate(-3deg);
+  background: color-mix(in srgb, var(--yel) 80%, transparent)
+}
+
+.author-tag {
+  margin: 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .08em
+}
+
+.author h3 {
+  margin: 2px 0 8px;
+  font-size: 22px;
+  font-weight: 800
+}
+
+.author p {
+  margin: 0 0 12px
+}
+
+.author-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px
+}
+
+.author-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid var(--ink-fixed);
+  color: var(--ink-fixed);
+  font-weight: 700;
+  text-decoration: none;
+  background: transparent
+}
+
+.author-links a:hover {
+  box-shadow: 3px 3px 0 var(--ink-fixed);
+  transform: translate(-2px, -2px)
+}
+
+.author-links a:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px
 }
