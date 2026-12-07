@@ -1,5 +1,6 @@
 import type { Edge, Node } from '@xyflow/react'
 import type { BlockKind } from '../data/blocks'
+import type { Check } from '../data/missions'
 
 export interface BlockData extends Record<string, unknown> {
   kind: BlockKind
@@ -11,32 +12,99 @@ export type BlockNode = Node<BlockData, 'block'>
 let uid = 0
 export const newId = () => `n${++uid}`
 
+/** After loading saved blocks, move the id counter past them so new blocks never reuse an id. */
+export function syncIds(ids: string[]) {
+  for (const id of ids) {
+    const m = /^n(\d+)$/.exec(id)
+    if (m) uid = Math.max(uid, +m[1])
+  }
+}
+
 export const makeNode = (kind: BlockKind, x: number, y: number): BlockNode => ({
   id: newId(), type: 'block', position: { x: Math.round(x / 24) * 24, y: Math.round(y / 24) * 24 },
   data: { kind, out: '', lit: false },
 })
 
-/** Starter graph: a RAG question-answering bot. */
-export function exampleGraph(): { nodes: BlockNode[]; edges: Edge[] } {
-  const at: [BlockKind, number, number][] = [
-    ['docs', 24, 24], ['chunk', 216, 24], ['embed', 408, 24], ['vector', 600, 24],
-    ['input', 24, 216], ['retr', 216, 216], ['prompt', 408, 216],
-    ['llm', 216, 408], ['sampler', 408, 408], ['output', 600, 408],
-  ]
+/** Place blocks from a layout list and optionally wire them by kind. */
+export function buildGraph(at: [BlockKind, number, number][], pairs: [BlockKind, BlockKind][] = []): { nodes: BlockNode[]; edges: Edge[] } {
   const nodes = at.map(([k, x, y]) => makeNode(k, x, y))
   const by = (k: BlockKind) => nodes.find(n => n.data.kind === k)!.id
-  const pairs: [BlockKind, BlockKind][] = [['docs', 'chunk'], ['chunk', 'embed'], ['embed', 'vector'], ['vector', 'retr'], ['input', 'retr'], ['retr', 'prompt'], ['prompt', 'llm'], ['llm', 'sampler'], ['sampler', 'output']]
   return { nodes, edges: pairs.map(([a, b]) => ({ id: `e-${by(a)}-${by(b)}`, source: by(a), target: by(b), type: 'smoothstep' })) }
 }
 
-/** Longest-path depth of each node from a source, used to animate the run level by level. */
+/** Starter graph: a RAG question-answering bot. */
+export function exampleGraph(): { nodes: BlockNode[]; edges: Edge[] } {
+  return buildGraph(
+    [
+      ['docs', 24, 24], ['chunk', 216, 24], ['embed', 408, 24], ['vector', 600, 24],
+      ['input', 24, 216], ['retr', 216, 216], ['prompt', 408, 216],
+      ['llm', 216, 408], ['sampler', 408, 408], ['output', 600, 408],
+    ],
+    [['docs', 'chunk'], ['chunk', 'embed'], ['embed', 'vector'], ['vector', 'retr'], ['input', 'retr'], ['retr', 'prompt'], ['prompt', 'llm'], ['llm', 'sampler'], ['sampler', 'output']],
+  )
+}
+
+/**
+ * Longest-path depth of each node from a source, used to animate the run level by level.
+ * Wires that close a loop (agent → tool → agent) are skipped, so loops do not inflate the depth.
+ */
 export function levels(nodes: BlockNode[], edges: Edge[]): Record<string, number> {
+  const out: Record<string, string[]> = {}
+  nodes.forEach(n => (out[n.id] = []))
+  edges.forEach(e => out[e.source]?.push(e.target))
+  // Depth first search marks back edges; what remains is acyclic.
+  const state: Record<string, 0 | 1 | 2> = {}
+  const back = new Set<string>()
+  const visit = (id: string) => {
+    state[id] = 1
+    for (const t of out[id] ?? []) {
+      if (state[t] === 1) back.add(`${id}>${t}`)
+      else if (!state[t]) visit(t)
+    }
+    state[id] = 2
+  }
+  // Start from blocks with no incoming wire, so the natural flow direction wins.
+  const hasIn = new Set(edges.map(e => e.target))
+  nodes.filter(n => !hasIn.has(n.id)).forEach(n => { if (!state[n.id]) visit(n.id) })
+  nodes.forEach(n => { if (!state[n.id]) visit(n.id) })
+  const dag = edges.filter(e => !back.has(`${e.source}>${e.target}`))
   const L: Record<string, number> = {}
   nodes.forEach(n => (L[n.id] = 0))
-  for (let i = 0; i < nodes.length; i++) edges.forEach(e => { if (L[e.target] < L[e.source] + 1) L[e.target] = L[e.source] + 1 })
+  for (let i = 0; i < nodes.length; i++) dag.forEach(e => { if (L[e.target] < L[e.source] + 1) L[e.target] = L[e.source] + 1 })
   return L
 }
 
 /** True when an edge joins a block of kind a to a block of kind b. */
 export const hasLink = (nodes: BlockNode[], edges: Edge[], a: BlockKind, b: BlockKind) =>
   edges.some(e => nodes.find(n => n.id === e.source)?.data.kind === a && nodes.find(n => n.id === e.target)?.data.kind === b)
+
+/** True when some block of kind a can reach some block of kind b by following wires. */
+export function hasPath(nodes: BlockNode[], edges: Edge[], a: BlockKind, b: BlockKind): boolean {
+  const kind = (id: string) => nodes.find(n => n.id === id)?.data.kind
+  const seen = new Set<string>()
+  const queue = nodes.filter(n => n.data.kind === a).map(n => n.id)
+  while (queue.length) {
+    const id = queue.shift()!
+    for (const e of edges) {
+      if (e.source !== id || seen.has(e.target)) continue
+      if (kind(e.target) === b) return true
+      seen.add(e.target)
+      queue.push(e.target)
+    }
+  }
+  return false
+}
+
+/** What a mission can see besides the wiring: the dial setting of every run since it opened. */
+export interface MissionContext { runTemps: number[] }
+
+/** Test one mission check against the live canvas. */
+export function checkStep(c: Check, nodes: BlockNode[], edges: Edge[], ctx: MissionContext): boolean {
+  switch (c.type) {
+    case 'link': return hasLink(nodes, edges, c.a, c.b)
+    case 'path': return hasPath(nodes, edges, c.a, c.b)
+    case 'run': return ctx.runTemps.some(t => (c.minT === undefined || t >= c.minT - 1e-9) && (c.maxT === undefined || t <= c.maxT + 1e-9))
+    case 'all': return c.of.every(x => checkStep(x, nodes, edges, ctx))
+    case 'any': return c.of.some(x => checkStep(x, nodes, edges, ctx))
+  }
+}
