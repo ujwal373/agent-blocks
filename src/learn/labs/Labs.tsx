@@ -3,6 +3,7 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import type { LabId } from '../../data/lessons'
 import { WORDS, softmax, cosine, dot, NOTES, QUERIES } from '../../lib/math'
 import { Bars } from './Bars'
+import { AgenticRagLab, GraphLab, HybridLab, LivingKbLab, VariantsLab } from './RagLabs'
 import { AgentIngredientsLab, GatewayLab, McpLab, MemoryLab, RolesLab, SkillsLab, SubsystemsLab, TeamSizeLab } from './AgentLabs'
 
 export const LAB_TITLES: Record<Exclude<LabId, ''>, string> = {
@@ -29,6 +30,11 @@ export const LAB_TITLES: Record<Exclude<LabId, ''>, string> = {
   mcp: 'Try it: count the integrations with and without MCP',
   skills: 'Try it: does the agent need a tool or a skill?',
   gateway: 'Try it: route requests and survive an outage',
+  hybrid: 'Try it: mix keyword and meaning search',
+  variants: 'Try it: match the lookup style to the question',
+  agenticrag: 'Try it: you are the agent, pick the next search',
+  graph: 'Try it: follow the links to answer across documents',
+  livingkb: 'Try it: keep a knowledge base alive',
 }
 
 export function Slider({ label, value, show, min, max, step = 1, onChange }:
@@ -346,6 +352,11 @@ export function Lab({ id }: { id: LabId }) {
     case 'mcp': return <McpLab />
     case 'skills': return <SkillsLab />
     case 'gateway': return <GatewayLab />
+    case 'hybrid': return <HybridLab />
+    case 'variants': return <VariantsLab />
+    case 'agenticrag': return <AgenticRagLab />
+    case 'graph': return <GraphLab />
+    case 'livingkb': return <LivingKbLab />
     default: return null
   }
 }

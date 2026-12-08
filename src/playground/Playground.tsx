@@ -20,7 +20,7 @@ import type { Guide } from './Coach'
 import { buildGraph, checkStep, exampleGraph, levels, makeNode } from './graph'
 import type { BlockNode as BN } from './graph'
 import { HintContext } from './hint'
-import { useMode } from './mode'
+import type { Mode } from './mode'
 import { MINE_KEY, downloadCanvas, loadCanvas, readCanvasFile, saveCanvas } from './storage'
 
 const nodeTypes = { block: BlockNode }
@@ -47,16 +47,19 @@ function saveGuide(g: Guide) {
 const guideOf = (g: Guide): Mission | null =>
   g.t === 'scene' ? sceneFor(g.lesson) : g.t === 'mission' ? MISSIONS[g.i] : g.t === 'tour' ? TOUR : null
 
-export interface PlaygroundHandle { run: () => void; reset: () => void; clear: () => void; exportFile: () => void; openFile: () => void }
 interface Props {
   visible: boolean
   /** set by "Try it on the canvas": open that lesson's scene */
   focus: { lesson: number; nonce: number } | null
   onLesson: (i: number) => void
-  register: (h: PlaygroundHandle) => void
+  mode: Mode
+  setMode: (m: Mode) => void
 }
 
-function Inner({ visible, focus, onLesson, register }: Props) {
+/** How many steps Undo can go back. */
+const UNDO_LIMIT = 30
+
+function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
   const { done, finish } = useMissionProgress()
   const [guide, setGuideState] = useState<Guide>(() => loadGuide(done))
   const g = useMemo(() => guideOf(guide), [guide])
@@ -74,7 +77,27 @@ function Inner({ visible, focus, onLesson, register }: Props) {
   const [labUsed, setLabUsed] = useState(false)
   const running = useRef(false)
   const flow = useReactFlow()
-  const mode = useMode()
+  const file = useRef<HTMLDetailsElement>(null)
+
+  // Undo: a snapshot is taken before every change to blocks or wires (moving a block is not tracked).
+  const [history, setHistory] = useState<{ nodes: BN[]; edges: Edge[] }[]>([])
+  const snap = () => setHistory(h => [...h.slice(-(UNDO_LIMIT - 1)), { nodes, edges }])
+  const undo = () => {
+    if (running.current || !history.length) return
+    const last = history[history.length - 1]
+    setHistory(h => h.slice(0, -1))
+    setNodes(last.nodes.map(n => ({ ...n, data: { ...n.data, out: '', lit: false } }))); setEdges(last.edges.map(e => ({ ...e, animated: false })))
+  }
+  // Ctrl+Z or Cmd+Z on the canvas page undoes, unless you are typing in a box.
+  useEffect(() => {
+    if (!visible) return
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && !/INPUT|TEXTAREA|SELECT/.test(el.tagName)) { e.preventDefault(); undo() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   const selected = nodes.find(n => n.selected) ?? null
   const select = (id: string | null) => setNodes(ns => ns.map(n => ({ ...n, selected: n.id === id })))
@@ -85,11 +108,14 @@ function Inner({ visible, focus, onLesson, register }: Props) {
     if (k && !opened.has(k)) setOpened(s => new Set(s).add(k))
   }, [selected?.data.kind]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onConnect = useCallback((c: Connection) => setEdges(es => addEdge(c, es)), [setEdges])
+  const onConnect = useCallback((c: Connection) => { snap(); setEdges(es => addEdge(c, es)) }, [setEdges, nodes, edges]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Deleting with the keyboard also gets an undo step.
+  const onDelete = () => snap()
 
   const addBlock = (kind: BlockKind) => {
     const c = flow.screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
     const n = { ...makeNode(kind, c.x - 75 + Math.random() * 60, c.y - 40 + Math.random() * 60), selected: true }
+    snap()
     setNodes(ns => [...ns.map(x => ({ ...x, selected: false })), n])
   }
 
@@ -97,6 +123,7 @@ function Inner({ visible, focus, onLesson, register }: Props) {
   const resetProgress = () => { setRunTemps([]); setOpened(new Set()); setLabUsed(false) }
   const loadStarter = (m: Mission) => {
     const gr = buildGraph(m.start, m.pairs ?? [])
+    snap()
     setNodes(gr.nodes); setEdges(gr.edges); resetProgress(); fit()
   }
 
@@ -142,16 +169,18 @@ function Inner({ visible, focus, onLesson, register }: Props) {
     : { text: 'Could not save in this browser. Use Save to file instead.', err: true })
 
   const exportFile = () => {
+    closeFile()
     downloadCanvas(nodes, edges, temp)
     setMsg({ text: `Downloaded ${nodes.length} blocks and ${edges.length} wires` })
   }
-  const openFile = () => fileInput.current?.click()
+  const openFile = () => { closeFile(); fileInput.current?.click() }
   const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = '' // so picking the same file again still fires
     if (!file || running.current) return
     try {
       const { canvas, skipped } = await readCanvasFile(file)
+      snap()
       setNodes(canvas.nodes)
       setEdges(canvas.edges)
       setTemp(canvas.temp)
@@ -187,9 +216,9 @@ function Inner({ visible, focus, onLesson, register }: Props) {
     setRunTemps(r => [...r, +temp.toFixed(1)])
     running.current = false
   }
-  const reset = () => { const gr = exampleGraph(); setNodes(gr.nodes); setEdges(gr.edges); fit() }
-  const clear = () => { setNodes([]); setEdges([]) }
-  register({ run, reset, clear, exportFile, openFile })
+  const reset = () => { if (running.current) return; snap(); const gr = exampleGraph(); setNodes(gr.nodes); setEdges(gr.edges); fit() }
+  const clear = () => { if (running.current) return; snap(); setNodes([]); setEdges([]) }
+  const closeFile = () => { if (file.current) file.current.open = false }
 
   // Guide steps are data (src/data/missions.ts, src/data/scenes.ts), each tested against the live canvas.
   const ctx = { runTemps, opened, temp, labUsed }
@@ -208,7 +237,37 @@ function Inner({ visible, focus, onLesson, register }: Props) {
     if (j >= 0) onLesson(j)
   }
 
+  const sampler = nodes.some(n => n.data.kind === 'sampler')
   return (
+    <>
+    {/* Canvas toolbar: three clearly separate zones, Build, Run and File. */}
+    <div className="ptool" role="toolbar" aria-label="Canvas tools">
+      <div className="zone editz" role="group" aria-label="Edit">
+        <span className="zone-label">Edit</span>
+        <button onClick={undo} disabled={!history.length} title="Undo (Ctrl+Z)">↶ Undo</button>
+        <button onClick={reset} title="Load the example RAG bot">Example</button>
+        <button onClick={clear} title="Remove every block">Clear</button>
+      </div>
+      <div className="zone runz" role="group" aria-label="Run">
+        <span className="zone-label">Run</span>
+        <button className="run big" onClick={run}>▶ Run</button>
+        <label className="dial" title={sampler ? 'Creativity dial' : 'Add a Creativity dial block to use this'}>
+          <span>{mode === 'build' ? 'Temperature' : 'Creativity'} <b>{temp.toFixed(1)}</b></span>
+          <input type="range" min={0.1} max={2} step={0.1} value={temp} onChange={e => setTemp(+e.target.value)} aria-label="Creativity dial (temperature)" />
+        </label>
+      </div>
+      <div className="zone filez" role="group" aria-label="File">
+        <span className="zone-label">File</span>
+        <details className="menu" ref={file}>
+          <summary>File ▾</summary>
+          <div className="menu-pop">
+            <button onClick={exportFile}>{mode === 'build' ? 'Export JSON' : 'Save to file'}</button>
+            <button onClick={openFile}>{mode === 'build' ? 'Import JSON' : 'Open a file'}</button>
+            <p className="hint">Your canvas also saves in this browser automatically.</p>
+          </div>
+        </details>
+      </div>
+    </div>
     <main className="wrap">
       <aside className="pal">
         <h2>Pencil case</h2>
@@ -227,7 +286,7 @@ function Inner({ visible, focus, onLesson, register }: Props) {
         <HintContext.Provider value={hint}>
           <ReactFlow
             nodes={nodes} edges={edges} nodeTypes={nodeTypes}
-            onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect}
+            onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onBeforeDelete={async () => { onDelete(); return true }}
             snapToGrid snapGrid={[24, 24]} fitView fitViewOptions={{ padding: .15, maxZoom: 1.1 }} minZoom={.4} maxZoom={1.6}
             deleteKeyCode={['Backspace', 'Delete']} defaultEdgeOptions={{ type: 'smoothstep' }} proOptions={{ hideAttribution: true }}
           >
@@ -239,17 +298,25 @@ function Inner({ visible, focus, onLesson, register }: Props) {
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={onPick} />
       </section>
       <div className="side">
+        <div className="modebar">
+          <span>Explain it as</span>
+          <div className="seg" role="group" aria-label="Explanation depth">
+            <button aria-pressed={mode === 'explore'} onClick={() => setMode('explore')} title="Friendly names and plain words">Explore</button>
+            <button aria-pressed={mode === 'build'} onClick={() => setMode('build')} title="Real names, formulas and settings">Build</button>
+          </div>
+        </div>
         <Coach
           guide={guide} g={g} ok={ok} done={done} lessonCount={LESSONS.length}
           onRun={run} onRestart={() => g && loadStarter(g)} onLesson={coachLesson} onGuide={setGuide}
         />
         <Notebook
           kind={selected?.data.kind ?? null} temp={temp} setTemp={setTemp} onLesson={onLesson}
-          onRemove={() => { if (!selected) return; setNodes(ns => ns.filter(n => n.id !== selected.id)); setEdges(es => es.filter(e => e.source !== selected.id && e.target !== selected.id)) }}
+          onRemove={() => { if (!selected) return; snap(); setNodes(ns => ns.filter(n => n.id !== selected.id)); setEdges(es => es.filter(e => e.source !== selected.id && e.target !== selected.id)) }}
         />
         <CoachLab g={g} onUse={() => setLabUsed(true)} />
       </div>
     </main>
+    </>
   )
 }
 
