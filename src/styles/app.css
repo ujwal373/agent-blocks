@@ -215,3 +215,43 @@ textarea { width: 100%; font: 16px/1.5 var(--font); color: var(--ink); backgroun
 @keyframes hint-pulse { 50% { outline-offset: 9px } }
 .blk { position: relative }
 
+/* live code: Python that updates as you play; yellow boxes are numbers you can edit */
+pre.live { white-space: pre; line-height: 1.9 }
+.num { width: 5.2ch; font: inherit; padding: 0 2px; border: 1.5px solid var(--ink); background: var(--yel); color: var(--ink-fixed); text-align: center; -moz-appearance: textfield }
+.num::-webkit-inner-spin-button, .num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0 }
+.num:focus-visible { outline: 3px solid var(--red); outline-offset: 1px }
+.out-val { background: var(--mint); color: var(--ink-fixed); padding: 0 4px }
+
+/* vector lab: draggable arrows on grid paper */
+.vec-lab { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 16px; align-items: start }
+.vec-plot svg { width: 100%; aspect-ratio: 1; display: block; border: 2px solid var(--ink); background: var(--paper); touch-action: none }
+.vec-plot .gridl line { stroke: var(--grid); stroke-width: .04 }
+.vec-plot .axis { stroke: var(--soft); stroke-width: .05 }
+.vec-plot g.q line { stroke: var(--red); stroke-width: .14 }
+.vec-plot g.d line { stroke: var(--ink); stroke-width: .14 }
+.vec-plot .tip-q path { fill: var(--red) }
+.vec-plot .tip-d path { fill: var(--ink) }
+.vec-plot .grab { fill: var(--paper); stroke-width: .1; cursor: grab }
+.vec-plot g.q .grab { stroke: var(--red) }
+.vec-plot g.d .grab { stroke: var(--ink) }
+.vec-plot .grab:focus { outline: none }
+.vec-plot .grab:focus-visible { stroke-width: .2; fill: var(--yel) }
+.key-q { color: var(--red); font-weight: 700 }
+.key-d { font-weight: 700 }
+.side .vec-lab, .coach-lab .vec-lab { grid-template-columns: minmax(0, 1fr) }
+
+/* matrix lab: x × W = y with the active column lit */
+.mat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px }
+.mat-row .label { font-size: 13px; margin-bottom: 4px }
+.mat { display: grid; gap: 4px; padding: 6px; border-left: 3px solid var(--ink); border-right: 3px solid var(--ink) }
+.mat-x { grid-template-columns: repeat(2, auto) }
+.mat-w { grid-template-columns: repeat(3, auto) }
+.mat-y { grid-template-columns: repeat(3, auto) }
+.mat .cell { display: grid; place-items: center; min-width: 52px; min-height: 40px; border: 1.5px dashed transparent }
+.mat .cell.on { border-color: var(--red); background: color-mix(in srgb, var(--pink) 45%, transparent) }
+.mat-y .cell { font: inherit; font-weight: 700; padding: 4px 8px; border: 2px solid var(--ink); background: var(--paper) }
+.mat-y .cell.on { border-color: var(--red); border-style: solid }
+.mat-op { font-size: 22px; font-weight: 800 }
+.mat-sum { font-size: 17px; margin: 4px 0 8px }
+@media (max-width: 700px) { .vec-lab { grid-template-columns: minmax(0, 1fr) } }
+

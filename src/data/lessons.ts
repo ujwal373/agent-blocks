@@ -1,7 +1,7 @@
 import type { BlockKind } from './blocks'
 
 export type LabId =
-  | 'cos' | 'mat' | 'temp' | 'xent' | 'tok' | 'attn' | 'lost' | 'cost'
+  | 'vec' | 'cos' | 'mat' | 'temp' | 'xent' | 'tok' | 'attn' | 'lost' | 'cost'
   | 'chunk' | 'rag' | 'agent' | 'refund' | 'inject' | 'lora' | ''
 
 export interface Lesson {
@@ -37,7 +37,7 @@ export const CHAPTERS: Record<string, string> = {
 }
 
 export const LESSONS: Lesson[] = [
-{c:'Maths',t:'Vectors and similarity',p:'A vector is a list of numbers that works like an arrow. If two arrows point the same way, the things they describe are alike.',h:'Text, images and users are represented as vectors. Similarity is measured by the angle between them (cosine) or the distance between them (Euclidean). Cosine ignores length, so it is the default for embeddings.',f:'cos(a, b) = (a · b) ÷ (‖a‖ × ‖b‖)\na · b = Σ aᵢ × bᵢ',d:'cos',b:'Comparing vectors made by two different embedding models gives meaningless scores.',k:'embed'},
+{c:'Maths',t:'Vectors and similarity',p:'A vector is a list of numbers that works like an arrow. If two arrows point the same way, the things they describe are alike.',h:'Text, images and users are represented as vectors. Similarity is measured by the angle between them (cosine) or the distance between them (Euclidean). Cosine ignores length, so it is the default for embeddings.',f:'cos(a, b) = (a · b) ÷ (‖a‖ × ‖b‖)\na · b = Σ aᵢ × bᵢ',d:'vec',b:'Comparing vectors made by two different embedding models gives meaningless scores.',k:'embed'},
 {c:'Maths',t:'Matrix multiplication',p:'Each layer of a neural network mixes all its input numbers with learned weights to make new numbers. Doing that for many numbers at once is a matrix multiplication.',h:'For an input row x (1 × d) and weights W (d × k), a layer computes y = xW + b. An LLM is mostly stacks of these, which is why GPUs, built for parallel multiply and add, run them.',f:'yⱼ = Σᵢ xᵢ × Wᵢⱼ + bⱼ',d:'mat',b:'Model size is mostly the size of these weight matrices, which sets memory and cost.',k:'llm'},
 {c:'Maths',t:'Softmax: from scores to chances',p:'The model gives every possible next word a score. Softmax turns those scores into percentages that add up to 100.',h:'Each logit is exponentiated and divided by the sum of all exponentials. Gaps between logits become much bigger gaps in probability, so softmax behaves like a soft argmax.',f:'softmax(z)ᵢ = e^zᵢ ÷ Σⱼ e^zⱼ',d:'temp',b:'Very large logits overflow; real code subtracts the largest logit first.',k:'sampler'},
 {c:'Maths',t:'Loss: how a model learns',p:'Training is a guessing game. The model guesses the next word, gets told the right one, and is nudged to guess better next time.',h:'Language models minimise cross entropy: the negative log of the probability given to the correct token. Gradient descent adjusts every weight a tiny step in the direction that lowers this loss, averaged over billions of tokens.',f:'loss = −log p(correct token)\nw ← w − learning_rate × ∂loss/∂w',d:'xent',b:'A learning rate too high makes training diverge; too low and it barely moves.',k:'llm'},

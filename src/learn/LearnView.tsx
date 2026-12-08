@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { CHAPTERS, LESSONS } from '../data/lessons'
+import { hasScene } from '../data/scenes'
 import { Lab, LAB_TITLES } from './labs/Labs'
 
 interface Props {
@@ -51,7 +52,7 @@ export function LearnView({ cur, setCur, done, toggleDone, onTry }: Props) {
           </div>
           <div>
             <button onClick={() => toggleDone(x.t)}>{done.has(x.t) ? '✓ Done' : 'Mark as done'}</button>
-            <button className="go" onClick={() => onTry(cur)}>Try it on the canvas</button>
+            {hasScene(cur) && <button className="go" onClick={() => onTry(cur)}>Try it on the canvas</button>}
           </div>
         </div>
       </article>

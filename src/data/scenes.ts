@@ -26,11 +26,11 @@ const SCENES: Record<string, Omit<Mission, 'id' | 'chapter' | 'lesson'>> = {
     goalBuild: 'Each note is embedded as a vector. At query time the question is embedded too, and the retriever ranks notes by cosine similarity: (q · d) ÷ (‖q‖ ‖d‖).',
     start: [['docs', 24, 24], ['embed', 264, 24], ['vector', 504, 24], ['input', 24, 240], ['retr', 504, 240]],
     pairs: [['docs', 'embed'], ['embed', 'vector']],
-    lab: 'cos',
+    lab: 'vec',
     sim: { docs: '3 notes', embed: 'text → [0.9, 0.1, 0.3]', vector: '3 arrows stored', input: '"Can I get my money back?"', retr: 'closest: refunds (0.98)' },
     steps: [
       { say: 'Tap the glowing Meaning map to see what it does', build: 'Open the Embedding block', check: open('embed'), hint: 'embed' },
-      { say: 'Play with the lab under the block page: pick a question and watch which note scores highest', build: 'Use the lab: change the query and compare cosine scores', check: lab },
+      { say: 'Drag the arrows in the lab under the block page: when do they count as similar?', build: 'Use the lab: move q and d and watch cos(q, d) and the live Python', check: lab },
       { say: 'Drag a wire from Your question to the Fetcher', build: 'Wire Input → Retriever (the query gets embedded too)', check: link('input', 'retr'), hint: 'input' },
       { say: 'Now wire the Memory shelf to the Fetcher', build: 'Wire Vector store → Retriever', check: link('vector', 'retr'), hint: 'vector' },
       { say: 'Press Run and watch the closest note get picked', build: 'Run it: the top cosine score wins', check: run },
@@ -46,6 +46,7 @@ const SCENES: Record<string, Omit<Mission, 'id' | 'chapter' | 'lesson'>> = {
     sim: { input: '"cat" → x = [1, 2]', llm: 'x × W = [2.5, 0, 1]', output: 'passed to the next layer' },
     steps: [
       { say: 'Tap the glowing Word predictor: layers of multiply and add live inside it', build: 'Open the LLM block', check: open('llm'), hint: 'llm' },
+      { say: 'Change a number in the lab under the block page and watch the outputs change', build: 'Use the lab: edit x or W and check y = xW', check: lab },
       { say: 'Wire Your question into the Word predictor', build: 'Wire Input → LLM', check: link('input', 'llm'), hint: 'input' },
       { say: 'Wire the Word predictor to the Answer', build: 'Wire LLM → Output', check: link('llm', 'output'), hint: 'llm' },
       { say: 'Press Run and follow the numbers through the layer', build: 'Run it and read each block output', check: run },
@@ -153,6 +154,13 @@ const SCENES: Record<string, Omit<Mission, 'id' | 'chapter' | 'lesson'>> = {
       { say: 'Wire Recipe card → Word predictor → Answer, then Run', build: 'Wire Prompt → LLM → Output and run it', check: all(link('prompt', 'llm'), link('llm', 'output'), run), hint: 'llm' },
     ],
   },
+}
+
+/** Lessons that also teach on the canvas: hand written scenes, missions, and the home lesson of a key block. */
+const EXTRA = new Set(['What makes something an agent', 'Chunking', 'Embeddings and vector databases'])
+export const hasScene = (i: number) => {
+  const t = LESSONS[i]?.t
+  return !!t && (t in SCENES || EXTRA.has(t) || MISSIONS.some(m => m.lesson === t))
 }
 
 /** Kinds every scene can build a simple chain around. */
