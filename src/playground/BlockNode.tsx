@@ -2,6 +2,7 @@ import { Handle, Position } from '@xyflow/react'
 import type { NodeProps } from '@xyflow/react'
 import { BLOCKS, GROUP_COLOUR, GROUP_NAME } from '../data/blocks'
 import type { BlockNode as BN } from './graph'
+import { useHint } from './hint'
 import { useMode } from './mode'
 
 export function cfgSummary(cfg: Record<string, unknown>) {
@@ -10,9 +11,11 @@ export function cfgSummary(cfg: Record<string, unknown>) {
 
 export function BlockNode({ data }: NodeProps<BN>) {
   const mode = useMode()
+  const hinted = useHint() === data.kind
   const t = BLOCKS[data.kind]
   return (
-    <div className={'blk' + (data.lit ? ' lit' : '')}>
+    <div className={'blk' + (data.lit ? ' lit' : '') + (hinted ? ' hinted' : '')}>
+      {hinted && <span className="look" aria-hidden="true">look here</span>}
       {t.hasIn && <Handle type="target" position={Position.Left} />}
       <span className="tag" style={{ background: GROUP_COLOUR[t.g] }}>{mode === 'explore' ? t.real : GROUP_NAME[t.g]}</span>
       <b>{mode === 'explore' ? t.name : t.real}</b>

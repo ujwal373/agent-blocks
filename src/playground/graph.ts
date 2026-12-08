@@ -95,16 +95,35 @@ export function hasPath(nodes: BlockNode[], edges: Edge[], a: BlockKind, b: Bloc
   return false
 }
 
-/** What a mission can see besides the wiring: the dial setting of every run since it opened. */
-export interface MissionContext { runTemps: number[] }
+/** What a guide can see besides the wiring. */
+export interface MissionContext {
+  /** dial setting of every run since the guide opened */
+  runTemps: number[]
+  /** kinds of block tapped open since the guide opened */
+  opened: Set<BlockKind>
+  /** current dial setting */
+  temp: number
+  /** true once the learner has touched the coach panel lab */
+  labUsed: boolean
+}
+
+const inRange = (t: number, min?: number, max?: number) => (min === undefined || t >= min - 1e-9) && (max === undefined || t <= max + 1e-9)
 
 /** Test one mission check against the live canvas. */
 export function checkStep(c: Check, nodes: BlockNode[], edges: Edge[], ctx: MissionContext): boolean {
   switch (c.type) {
     case 'link': return hasLink(nodes, edges, c.a, c.b)
     case 'path': return hasPath(nodes, edges, c.a, c.b)
-    case 'run': return ctx.runTemps.some(t => (c.minT === undefined || t >= c.minT - 1e-9) && (c.maxT === undefined || t <= c.maxT + 1e-9))
+    case 'run': return ctx.runTemps.some(t => inRange(t, c.minT, c.maxT))
+    case 'open': return c.k ? ctx.opened.has(c.k) : ctx.opened.size > 0
+    case 'dial': return inRange(ctx.temp, c.minT, c.maxT)
+    case 'lab': return ctx.labUsed
     case 'all': return c.of.every(x => checkStep(x, nodes, edges, ctx))
     case 'any': return c.of.some(x => checkStep(x, nodes, edges, ctx))
   }
+}
+
+/** True when a check asks for a run, so the coach can offer a Run button right there. */
+export function needsRun(c: Check): boolean {
+  return c.type === 'run' || ((c.type === 'all' || c.type === 'any') && c.of.some(needsRun))
 }
