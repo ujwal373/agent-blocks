@@ -3,9 +3,28 @@ export type BlockKind =
   | 'chunk' | 'embed' | 'vector' | 'retr' | 'rerank' | 'memory'
   | 'prompt' | 'llm' | 'sampler' | 'cache' | 'gateway'
   | 'agent' | 'tool' | 'guard'
+  | 'mvec' | 'matmul' | 'softmax' | 'loss'
 
-export type BlockGroup = 'io' | 'data' | 'model' | 'agent'
+export type BlockGroup = 'io' | 'data' | 'model' | 'agent' | 'maths'
 export type MathPanel = 'cos' | 'temp' | 'attn'
+
+/**
+ * Editable numbers carried by a maths block. Only the fields its kind uses are set.
+ * v: Vector arrow, W: Matrix multiply weights (rows match the input size, 3 columns),
+ * T: Softmax temperature, target: Loss correct answer index, hist: Loss values while learning.
+ */
+export interface MathState {
+  v?: number[]
+  name?: string
+  W?: number[][]
+  T?: number
+  target?: number
+  hist?: number[]
+}
+
+/** Maths blocks compute real numbers that flow along the wires. */
+export const MATH_KINDS = new Set<BlockKind>(['mvec', 'matmul', 'softmax', 'loss'])
+export const isMath = (k: BlockKind) => MATH_KINDS.has(k)
 
 export interface BlockDef {
   g: BlockGroup
@@ -29,10 +48,10 @@ export interface BlockDef {
 }
 
 export const GROUP_COLOUR: Record<BlockGroup, string> = {
-  io: 'var(--yel)', data: 'var(--mint)', model: 'var(--sky)', agent: 'var(--pink)',
+  io: 'var(--yel)', data: 'var(--mint)', model: 'var(--sky)', agent: 'var(--pink)', maths: 'color-mix(in srgb, var(--yel) 55%, var(--mint))',
 }
 export const GROUP_NAME: Record<BlockGroup, string> = {
-  io: 'Input / output', data: 'Data and retrieval', model: 'Model', agent: 'Agents',
+  io: 'Input / output', data: 'Data and retrieval', model: 'Model', agent: 'Agents', maths: 'Maths, live numbers',
 }
 
 export const BLOCKS: Record<BlockKind, BlockDef> = {
@@ -53,6 +72,10 @@ export const BLOCKS: Record<BlockKind, BlockDef> = {
   agent: { g: 'agent', name: 'Thinker', real: 'Agent loop', exp: 'An AI that plans, uses tools, looks at the result and decides what to do next.', bld: 'Loop: reason, call tool, observe, repeat until a stop condition or step limit. Pattern often called ReAct.', cfg: { pattern: 'ReAct', max_steps: 5 }, brk: 'Without a step limit, an agent can loop and burn tokens.', out: 'plan: 2 steps', hasIn: true, hasOut: true },
   tool: { g: 'agent', name: 'Toolbox', real: 'Tool / MCP server', exp: 'Lets the AI do things: search, calculate, read a calendar.', bld: 'Tools are described with a JSON schema. An MCP server exposes many tools through one standard protocol.', cfg: { protocol: 'MCP', transport: 'stdio' }, brk: 'Vague tool descriptions make the model pick the wrong tool.', out: 'tool result', hasIn: true, hasOut: true },
   guard: { g: 'agent', name: 'Bouncer', real: 'Guardrail', exp: 'Checks what goes in and what comes out. It stops sneaky hidden instructions, private details and unsafe answers before they cause harm.', bld: 'Input and output filters around the model or agent: prompt injection detection, PII redaction, topic and schema checks, and blocking risky tool calls until a human confirms. Examples: Llama Guard, NeMo Guardrails, Guardrails AI.', cfg: { checks: 'injection, pii', on_fail: 'block', human_confirm: true }, brk: 'Filters are never perfect. Keep least privilege on tools too, because one missed injection with write access does real damage.', out: 'passed 2 checks', hasIn: true, hasOut: true },
+  mvec: { g: 'maths', name: 'Arrow', real: 'Vector', exp: 'A list of numbers drawn as an arrow. Drag the tip to change it. Wire one Arrow into another and you see how alike they are.', bld: 'A 2D vector v = [x, y]. Wiring vector a into vector b shows cos(a, b) = (a · b) ÷ (‖a‖ ‖b‖). Real embeddings have hundreds of dimensions; the formula is the same.', cfg: { dims: 2 }, out: '', hasIn: true, hasOut: true },
+  matmul: { g: 'maths', name: 'Mixer', real: 'Matrix multiply', exp: 'Takes the numbers coming in and mixes them with its own weights into new numbers, one score per word. Change a weight and watch the scores move.', bld: 'y = xW. Each output yⱼ is the dot product of x with column j of W. A model layer is exactly this, at a much bigger size.', cfg: { shape: 'n × 3' }, out: '', hasIn: true, hasOut: true },
+  softmax: { g: 'maths', name: 'Chance maker', real: 'Softmax', exp: 'Turns any scores into chances that add up to 100%. Its little dial makes the winner more or less sure.', bld: 'pᵢ = e^(zᵢ/T) ÷ Σⱼ e^(zⱼ/T). Order is kept, gaps are exaggerated at low T and flattened at high T.', cfg: { T: 1 }, out: '', hasIn: true, hasOut: true },
+  loss: { g: 'maths', name: 'Surprise meter', real: 'Cross entropy loss', exp: 'Says how surprised the model is by the right answer. Press Learn and the Mixer weights shift a little so the right answer gets more likely.', bld: 'L = −log p(correct). Learn takes one gradient descent step on W: ∂L/∂zⱼ = (pⱼ − yⱼ) ÷ T and ∂L/∂Wᵢⱼ = xᵢ ∂L/∂zⱼ.', cfg: { lr: 0.15 }, out: '', hasIn: true, hasOut: false },
 }
 
 export const PALETTE: [string, BlockKind[]][] = [
@@ -60,4 +83,5 @@ export const PALETTE: [string, BlockKind[]][] = [
   ['Data and memory', ['chunk', 'embed', 'vector', 'retr', 'rerank', 'memory']],
   ['Model', ['prompt', 'llm', 'sampler', 'cache', 'gateway']],
   ['Agents', ['agent', 'tool', 'guard']],
+  ['Maths, live numbers', ['mvec', 'matmul', 'softmax', 'loss']],
 ]

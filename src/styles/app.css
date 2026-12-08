@@ -345,3 +345,116 @@ pre.live { white-space: pre; line-height: 1.9 }
   .zone { flex: 1 }
 }
 
+
+/* Step 11 labs: Changing a model, Hardware, Production */
+.toks { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 }
+.toks span { border: 1.5px solid var(--ink); padding: 2px 7px; font-family: var(--mono); font-size: 13px; background: var(--paper); transition: background .2s }
+.toks span.done { background: var(--sky); color: var(--ink-fixed) }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 }
+.pair button { text-align: left; display: block; padding: 10px 12px; font-size: 14px; line-height: 1.4; background: var(--paper) }
+.pair button b { display: block; margin-bottom: 4px }
+.pair button:hover { background: var(--yel); color: var(--ink-fixed) }
+.cores { display: grid; gap: 3px; margin: 10px 0; padding: 8px; border: 2px solid var(--ink); background: var(--paper) }
+.cores.cpu { grid-template-columns: repeat(4, 1fr); max-width: 260px }
+.cores.cpu i { height: 44px; background: var(--yel); border: 1.5px solid var(--ink) }
+.cores.gpu { grid-template-columns: repeat(32, 1fr) }
+.cores.gpu i { height: 10px; background: var(--sky); border: 1px solid var(--ink) }
+.stack { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 4px; max-width: 420px }
+.stack li { border: 1.5px solid var(--ink); padding: 6px 10px; text-align: center; font-size: 14px; background: var(--paper) }
+.stack li.same { background: var(--mint); color: var(--ink-fixed); font-family: var(--mono) }
+.cycle { list-style: none; padding: 0; margin: 10px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; counter-reset: st }
+.cycle li { counter-increment: st }
+.cycle button { width: 100%; height: 100%; text-align: left; display: block; padding: 8px 10px; background: var(--paper); font-size: 13px }
+.cycle button b { display: block; font-size: 14px }
+.cycle button b::before { content: counter(st) ". "; color: var(--soft) }
+.cycle button.ai { background: var(--pink); color: var(--ink-fixed) }
+.cycle button.ai b::before { color: inherit }
+.cycle button.skipped { text-decoration: line-through; border-style: dashed; border-color: var(--red) }
+.waterfall { display: grid; gap: 4px; margin: 10px 0 }
+.waterfall .span { display: grid; grid-template-columns: 120px minmax(0, 1fr) 64px; gap: 8px; align-items: center; padding: 4px 8px; text-align: left; font-size: 13px; background: var(--paper); min-height: 36px }
+.waterfall .span.on { background: var(--yel); color: var(--ink-fixed) }
+.sname { font-family: var(--mono) }
+.strack { height: 12px; background: var(--grid); display: block }
+.strack i { display: block; height: 100%; background: var(--sky); border: 1.5px solid var(--ink) }
+.sdur { text-align: right; font-family: var(--mono) }
+table.evals { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px }
+table.evals th, table.evals td { border: 1.5px solid var(--ink); padding: 6px 8px; text-align: left; vertical-align: top }
+table.evals th { background: var(--yel); color: var(--ink-fixed) }
+table.evals tr.ok td:last-child { background: var(--mint); color: var(--ink-fixed) }
+table.evals tr.bad td:last-child { background: var(--pink); color: var(--ink-fixed) }
+table.evals.plat td { text-align: center }
+table.evals.plat td:first-child { text-align: left }
+table.evals td.shared { background: var(--mint); color: var(--ink-fixed) }
+table.evals td.own { background: var(--pink); color: var(--ink-fixed) }
+.attacks { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px }
+.attacks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; border: 1.5px solid var(--ink); padding: 6px 10px; color: var(--ink-fixed) }
+.attacks li span { grid-column: 1; font-size: 13px }
+.attacks li em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; font-weight: 700 }
+.attacks li.blocked { background: var(--mint) }
+.attacks li.hit { background: var(--pink); border-color: var(--red) }
+.gflow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; font-size: 20px }
+.gnode { border: 2px solid var(--ink); padding: 6px 14px; font-family: var(--mono); font-size: 14px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink) }
+.gnode.on { background: var(--yel); color: var(--ink-fixed) }
+.layers { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 4px }
+.layers li { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 8px; align-items: center; border: 1.5px solid var(--ink); padding: 4px 8px; font-size: 13px; background: var(--paper) }
+.layers li.passed { background: var(--mint); color: var(--ink-fixed) }
+.layers li.off { background: var(--pink); color: var(--ink-fixed); border-style: dashed; border-color: var(--red) }
+.layers li .small { min-height: 32px }
+@media (max-width: 640px) {
+  .pair { grid-template-columns: 1fr }
+  .cores.gpu { grid-template-columns: repeat(16, 1fr) }
+  .waterfall .span { grid-template-columns: 76px minmax(0, 1fr) 56px }
+  .layers li { grid-template-columns: minmax(0, 1fr) auto }
+  .layers li span { grid-column: 1 / -1; grid-row: 2 }
+}
+@media (prefers-reduced-motion: reduce) { .toks span { transition: none } }
+
+/* Maths blocks on the canvas: live numbers you can edit */
+.blk.math { width: 228px; cursor: default }
+.mbody { margin-top: 6px; font-size: 13px; cursor: auto }
+.mplot { display: block; width: 132px; height: 132px; margin: 0 auto 4px; background: var(--bg); border: 1.5px solid var(--ink); touch-action: none; cursor: crosshair }
+.maxis { stroke: var(--grid); stroke-width: 1.5 }
+.marrow { stroke: var(--red); stroke-width: 3 }
+.marrow2 { stroke: var(--soft); stroke-width: 2.5; stroke-dasharray: 5 3 }
+.mhead { fill: var(--red) }
+.mhead2 { fill: var(--soft) }
+.mgrab { fill: var(--yel); stroke: var(--ink); stroke-width: 2; cursor: grab }
+.mgrab:focus { outline: none }
+.mgrab:focus-visible { stroke: var(--red); stroke-width: 3 }
+.mrow { display: flex; align-items: center; justify-content: center; gap: 3px; font-family: var(--mono) }
+.mname { margin-right: 4px; font-family: var(--font); font-weight: 700 }
+.mnum { width: 50px; padding: 2px 3px; font: 13px var(--mono); border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); text-align: right; min-height: 28px }
+.mnum:focus-visible { outline: 2px solid var(--red); outline-offset: 1px }
+.mcos { margin: 6px 0 0; padding: 4px 6px; border: 1.5px solid var(--ink); text-align: center; background: var(--paper) }
+.mcos.hi { background: var(--mint); color: var(--ink-fixed) }
+.mcos.lo { background: var(--pink); color: var(--ink-fixed) }
+.mtip { margin: 6px 0 0; color: var(--soft); font-size: 12px; line-height: 1.35 }
+.mneed { margin: 6px 0 0; padding: 4px 6px; background: var(--pink); color: var(--ink-fixed); border: 1.5px dashed var(--red); font-size: 12px }
+.mmat { border-collapse: collapse; width: 100%; font-family: var(--mono) }
+.mmat th, .mmat td { border: 1.5px solid var(--ink); padding: 2px; text-align: center; font-size: 12px }
+.mmat thead th { background: var(--sky); color: var(--ink-fixed); font-family: var(--font) }
+.mmat tbody th, .mmat tfoot th { background: var(--bg); width: 34px }
+.mmat .mnum { width: 100%; min-width: 0; border: 0; background: transparent }
+.mmat td.on, .mmat th.on { background: var(--yel); color: var(--ink-fixed) }
+.mmat td.on .mnum { color: var(--ink-fixed) }
+.mmat tfoot td { cursor: help; height: 28px }
+.mbar { display: grid; grid-template-columns: 34px minmax(0, 1fr) 38px; gap: 6px; align-items: center; margin: 3px 0; font-family: var(--mono); font-size: 12px }
+.mbar i { display: block; height: 12px; background: var(--sky); border: 1.5px solid var(--ink); transition: width .2s }
+.mbar.win i { background: var(--red) }
+.mbar b { text-align: right }
+.mslide { display: grid; grid-template-columns: auto 30px minmax(0, 1fr); gap: 6px; align-items: center; margin-top: 6px; font-size: 12px }
+.mpick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px }
+.mpick button { min-height: 28px; padding: 1px 8px; font-size: 12px }
+.mpick button[aria-pressed=true] { background: var(--ink); color: var(--bg) }
+.mloss { margin: 6px 0 0; font-size: 13px }
+.mloss b { font-size: 20px; margin-right: 4px }
+.mspark { display: flex; align-items: flex-end; gap: 2px; height: 36px; margin-top: 4px; padding: 2px; border: 1.5px solid var(--ink); background: var(--bg) }
+.mspark i { flex: 1; max-width: 12px; background: var(--red) }
+.mspark i:last-child { background: var(--ink) }
+.mlearn { width: 100%; margin-top: 6px; min-height: 34px; background: var(--yel); color: var(--ink-fixed); font-weight: 700 }
+@media (prefers-reduced-motion: reduce) { .mbar i { transition: none } }
+.mbody b { display: inline; font-size: inherit; line-height: inherit }
+.mnum { appearance: textfield; -moz-appearance: textfield }
+.mnum::-webkit-outer-spin-button, .mnum::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0 }
+.mcos b, .mloss b { font-size: 20px; margin: 0 4px }
+.mtrack { display: block; min-width: 0 }

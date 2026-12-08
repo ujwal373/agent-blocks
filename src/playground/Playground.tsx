@@ -5,8 +5,8 @@ import {
 import type { ChangeEvent } from 'react'
 import type { Connection, Edge } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { BLOCKS, GROUP_COLOUR, PALETTE } from '../data/blocks'
-import type { BlockKind } from '../data/blocks'
+import { BLOCKS, GROUP_COLOUR, PALETTE, isMath } from '../data/blocks'
+import type { BlockKind, MathState } from '../data/blocks'
 import { sampleWord } from '../lib/math'
 import { LESSONS } from '../data/lessons'
 import { MISSIONS } from '../data/missions'
@@ -17,9 +17,12 @@ import { BlockNode } from './BlockNode'
 import { Notebook } from './Notebook'
 import { Coach, CoachLab, firstOpen, unlocked } from './Coach'
 import type { Guide } from './Coach'
-import { buildGraph, checkStep, exampleGraph, levels, makeNode } from './graph'
+import { buildGraph, checkStep, exampleGraph, levels, makeNode, mathChecks, mathKey } from './graph'
 import type { BlockNode as BN } from './graph'
 import { HintContext } from './hint'
+import { MathContext } from './MathBody'
+import type { MathApi } from './MathBody'
+import { evaluate, learnStep, summary } from './mathflow'
 import type { Mode } from './mode'
 import { MINE_KEY, downloadCanvas, loadCanvas, readCanvasFile, saveCanvas } from './storage'
 
@@ -75,6 +78,8 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
   const [runTemps, setRunTemps] = useState<number[]>([])
   const [opened, setOpened] = useState<Set<BlockKind>>(new Set())
   const [labUsed, setLabUsed] = useState(false)
+  const [edited, setEdited] = useState<Set<BlockKind>>(new Set())
+  const [seen, setSeen] = useState<Set<string>>(new Set())
   const running = useRef(false)
   const flow = useReactFlow()
   const file = useRef<HTMLDetailsElement>(null)
@@ -99,6 +104,25 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  // Maths blocks: live numbers flow along the wires every time anything changes.
+  const vals = useMemo(() => evaluate(nodes, edges), [nodes, edges])
+  const setMath = (id: string, kind: BlockKind, patch: Partial<MathState>) => {
+    if (running.current) return
+    setNodes(ns => ns.map(n => n.id === id ? { ...n, data: { ...n.data, m: { ...n.data.m, ...patch } } } : n))
+    if (!edited.has(kind)) setEdited(s => new Set(s).add(kind))
+  }
+  const mathApi: MathApi = {
+    vals,
+    set: setMath,
+    learn: id => {
+      const r = learnStep(id, nodes, edges, vals)
+      if (!r.ok) return r.why
+      setMath(r.mixer, 'matmul', { W: r.W })
+      setEdited(s => new Set(s).add('loss'))
+      return null
+    },
+  }
+
   const selected = nodes.find(n => n.selected) ?? null
   const select = (id: string | null) => setNodes(ns => ns.map(n => ({ ...n, selected: n.id === id })))
 
@@ -120,7 +144,7 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
   }
 
   const fit = () => setTimeout(() => flow.fitView({ padding: .15, maxZoom: 1.1 }), 80) // after React Flow has measured new blocks
-  const resetProgress = () => { setRunTemps([]); setOpened(new Set()); setLabUsed(false) }
+  const resetProgress = () => { setRunTemps([]); setOpened(new Set()); setLabUsed(false); setEdited(new Set()); setSeen(new Set()) }
   const loadStarter = (m: Mission) => {
     const gr = buildGraph(m.start, m.pairs ?? [])
     snap()
@@ -203,6 +227,7 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
       setNodes(ns => ns.map(n => {
         if (L[n.id] !== lv) return n
         const k = n.data.kind
+        if (isMath(k)) return { ...n, data: { ...n.data, out: summary(vals[n.id]), lit: true } }
         const out = sim[k] ?? (k === 'output' ? `"Temperature makes answers more ${word}."`
           : k === 'sampler' ? `picked: ${word} (T ${temp.toFixed(1)})` : BLOCKS[k].out || 'done')
         return { ...n, data: { ...n.data, out, lit: true } }
@@ -221,7 +246,13 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
   const closeFile = () => { if (file.current) file.current.open = false }
 
   // Guide steps are data (src/data/missions.ts, src/data/scenes.ts), each tested against the live canvas.
-  const ctx = { runTemps, opened, temp, labUsed }
+  const ctx = { runTemps, opened, temp, labUsed, math: vals, edited, seen }
+  // Remember maths goals once reached, so the next goal (for example "now make them opposite") does not untick it.
+  useEffect(() => {
+    const fresh = mathChecks(g?.steps.map(s => s.check) ?? []).map(mathKey).filter(k => !seen.has(k))
+    const hit = fresh.filter(k => checkStep(JSON.parse(k), nodes, edges, ctx))
+    if (hit.length) setSeen(s => new Set([...s, ...hit]))
+  })
   const ok = g ? g.steps.map(s => checkStep(s.check, nodes, edges, ctx)) : []
   const complete = ok.length > 0 && ok.every(Boolean)
   useEffect(() => {
@@ -283,6 +314,7 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
         ))}
       </aside>
       <section className="board" aria-label="Canvas">
+        <MathContext.Provider value={mathApi}>
         <HintContext.Provider value={hint}>
           <ReactFlow
             nodes={nodes} edges={edges} nodeTypes={nodeTypes}
@@ -294,6 +326,7 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
             <Controls showInteractive={false} position="top-right" />
           </ReactFlow>
         </HintContext.Provider>
+        </MathContext.Provider>
         {stamp && <div className={'stamp' + (stamp.err ? ' err' : '')} role="status" aria-live="polite">{stamp.text}</div>}
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={onPick} />
       </section>

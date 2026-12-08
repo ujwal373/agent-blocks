@@ -1,11 +1,15 @@
 import type { Edge, Node } from '@xyflow/react'
-import type { BlockKind } from '../data/blocks'
+import type { BlockKind, MathState } from '../data/blocks'
 import type { Check } from '../data/missions'
+import { MATH_DEFAULT, mathPasses } from './mathflow'
+import type { MathVal } from './mathflow'
 
 export interface BlockData extends Record<string, unknown> {
   kind: BlockKind
   out: string
   lit: boolean
+  /** numbers a maths block holds (vector, weights, temperature, target) */
+  m?: MathState
 }
 export type BlockNode = Node<BlockData, 'block'>
 
@@ -20,14 +24,20 @@ export function syncIds(ids: string[]) {
   }
 }
 
-export const makeNode = (kind: BlockKind, x: number, y: number): BlockNode => ({
-  id: newId(), type: 'block', position: { x: Math.round(x / 24) * 24, y: Math.round(y / 24) * 24 },
-  data: { kind, out: '', lit: false },
-})
+export const makeNode = (kind: BlockKind, x: number, y: number, m?: MathState): BlockNode => {
+  const d = MATH_DEFAULT[kind]
+  return {
+    id: newId(), type: 'block', position: { x: Math.round(x / 24) * 24, y: Math.round(y / 24) * 24 },
+    data: { kind, out: '', lit: false, ...(d || m ? { m: structuredClone({ ...d, ...m }) } : {}) },
+  }
+}
+
+/** A starter block: kind, x, y and, for maths blocks, optional starting numbers. */
+export type Placed = [BlockKind, number, number] | [BlockKind, number, number, MathState]
 
 /** Place blocks from a layout list and optionally wire them by kind. */
-export function buildGraph(at: [BlockKind, number, number][], pairs: [BlockKind, BlockKind][] = []): { nodes: BlockNode[]; edges: Edge[] } {
-  const nodes = at.map(([k, x, y]) => makeNode(k, x, y))
+export function buildGraph(at: Placed[], pairs: [BlockKind, BlockKind][] = []): { nodes: BlockNode[]; edges: Edge[] } {
+  const nodes = at.map(([k, x, y, m]) => makeNode(k, x, y, m))
   const by = (k: BlockKind) => nodes.find(n => n.data.kind === k)!.id
   return { nodes, edges: pairs.map(([a, b]) => ({ id: `e-${by(a)}-${by(b)}`, source: by(a), target: by(b), type: 'smoothstep' })) }
 }
@@ -105,7 +115,15 @@ export interface MissionContext {
   temp: number
   /** true once the learner has touched the coach panel lab */
   labUsed: boolean
+  /** live value of every maths block, by block id */
+  math: Record<string, MathVal>
+  /** kinds of maths block whose numbers the learner has changed */
+  edited: Set<BlockKind>
+  /** maths goals already reached once (by mathKey), so moving on to the next goal keeps the tick */
+  seen: Set<string>
 }
+
+export const mathKey = (c: Check) => JSON.stringify(c)
 
 const inRange = (t: number, min?: number, max?: number) => (min === undefined || t >= min - 1e-9) && (max === undefined || t <= max + 1e-9)
 
@@ -118,6 +136,8 @@ export function checkStep(c: Check, nodes: BlockNode[], edges: Edge[], ctx: Miss
     case 'open': return c.k ? ctx.opened.has(c.k) : ctx.opened.size > 0
     case 'dial': return inRange(ctx.temp, c.minT, c.maxT)
     case 'lab': return ctx.labUsed
+    case 'edited': return ctx.edited.has(c.k)
+    case 'math': return ctx.seen.has(mathKey(c)) || nodes.some(n => n.data.kind === c.k && mathPasses(ctx.math[n.id], c.test, c.min, c.max, c.i))
     case 'all': return c.of.every(x => checkStep(x, nodes, edges, ctx))
     case 'any': return c.of.some(x => checkStep(x, nodes, edges, ctx))
   }
@@ -126,4 +146,9 @@ export function checkStep(c: Check, nodes: BlockNode[], edges: Edge[], ctx: Miss
 /** True when a check asks for a run, so the coach can offer a Run button right there. */
 export function needsRun(c: Check): boolean {
   return c.type === 'run' || ((c.type === 'all' || c.type === 'any') && c.of.some(needsRun))
+}
+
+/** Every maths goal inside a list of checks, including inside all and any. */
+export function mathChecks(cs: Check[]): Check[] {
+  return cs.flatMap(c => c.type === 'math' ? [c] : c.type === 'all' || c.type === 'any' ? mathChecks(c.of) : [])
 }

@@ -1,5 +1,7 @@
 import type { BlockKind } from './blocks'
 import type { LabId } from './lessons'
+import type { Placed } from '../playground/graph'
+import type { MathTest } from '../playground/mathflow'
 
 /**
  * Missions: guided builds on the Playground canvas.
@@ -22,6 +24,10 @@ export type Check =
   | { type: 'dial'; minT?: number; maxT?: number }
   /** the learner has played with the lab shown in the coach panel */
   | { type: 'lab' }
+  /** the learner has changed the numbers on a maths block of kind k */
+  | { type: 'edited'; k: BlockKind }
+  /** some maths block of kind k has a live value that passes a test (see mathPasses in src/playground/mathflow.ts) */
+  | { type: 'math'; k: BlockKind; test: MathTest; min?: number; max?: number; i?: number }
   | { type: 'all'; of: Check[] }
   | { type: 'any'; of: Check[] }
 
@@ -50,7 +56,7 @@ export interface Mission {
   /** title of the lesson that teaches this mission (it holds the matching lab) */
   lesson: string
   /** starter blocks, unwired, placed on the 24px grid */
-  start: [BlockKind, number, number][]
+  start: Placed[]
   /** illustrative outputs shown on blocks during a run of this mission */
   sim?: Partial<Record<BlockKind, string>>
   steps: MissionStep[]

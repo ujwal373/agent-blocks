@@ -1,26 +1,29 @@
 import { Handle, Position } from '@xyflow/react'
 import type { NodeProps } from '@xyflow/react'
-import { BLOCKS, GROUP_COLOUR, GROUP_NAME } from '../data/blocks'
+import { BLOCKS, GROUP_COLOUR, GROUP_NAME, isMath } from '../data/blocks'
 import type { BlockNode as BN } from './graph'
 import { useHint } from './hint'
+import { MathBody } from './MathBody'
 import { useMode } from './mode'
 
 export function cfgSummary(cfg: Record<string, unknown>) {
   return Object.entries(cfg).filter(([, v]) => String(v).length < 16).slice(0, 2).map(([k, v]) => `${k}: ${v}`).join(', ')
 }
 
-export function BlockNode({ data }: NodeProps<BN>) {
+export function BlockNode({ id, data }: NodeProps<BN>) {
   const mode = useMode()
   const hinted = useHint() === data.kind
   const t = BLOCKS[data.kind]
+  const math = isMath(data.kind)
   return (
-    <div className={'blk' + (data.lit ? ' lit' : '') + (hinted ? ' hinted' : '')}>
+    <div className={'blk' + (math ? ' math' : '') + (data.lit ? ' lit' : '') + (hinted ? ' hinted' : '')}>
       {hinted && <span className="look" aria-hidden="true">look here</span>}
       {t.hasIn && <Handle type="target" position={Position.Left} />}
       <span className="tag" style={{ background: GROUP_COLOUR[t.g] }}>{mode === 'explore' ? t.real : GROUP_NAME[t.g]}</span>
       <b>{mode === 'explore' ? t.name : t.real}</b>
-      {mode === 'build' && <small>{cfgSummary(t.cfg)}</small>}
-      {data.out && <div className="out">{data.out}</div>}
+      {mode === 'build' && !math && <small>{cfgSummary(t.cfg)}</small>}
+      {math && <MathBody id={id} kind={data.kind} m={data.m} />}
+      {data.out && !math && <div className="out">{data.out}</div>}
       {t.hasOut && <Handle type="source" position={Position.Right} />}
     </div>
   )

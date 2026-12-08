@@ -4,6 +4,9 @@ import type { LabId } from '../../data/lessons'
 import { WORDS, softmax, cosine, dot, NOTES, QUERIES } from '../../lib/math'
 import { Bars } from './Bars'
 import { AgenticRagLab, GraphLab, HybridLab, LivingKbLab, VariantsLab } from './RagLabs'
+import { ChooseFixLab, DistilLab, PipelineLab, RlhfLab, SeqLab } from './ModelLabs'
+import { ChipsLab, CloudLab, CudaLab, GpuMemLab } from './HardwareLabs'
+import { AidlcLab, AnatomyLab, EvalsLab, FailLab, GraphFlowLab, PlatformLab, RedTeamLab, TradeoffLab, TraceLab2 } from './ProdLabs'
 import { AgentIngredientsLab, GatewayLab, McpLab, MemoryLab, RolesLab, SkillsLab, SubsystemsLab, TeamSizeLab } from './AgentLabs'
 
 export const LAB_TITLES: Record<Exclude<LabId, ''>, string> = {
@@ -35,6 +38,24 @@ export const LAB_TITLES: Record<Exclude<LabId, ''>, string> = {
   agenticrag: 'Try it: you are the agent, pick the next search',
   graph: 'Try it: follow the links to answer across documents',
   livingkb: 'Try it: keep a knowledge base alive',
+  seq: 'Try it: send a long sentence through an RNN and a transformer',
+  pipeline: 'Try it: build the data pipeline in the right order',
+  choosefix: 'Try it: pick the right fix for each problem',
+  distil: 'Try it: shrink a teacher into a student',
+  rlhf: 'Try it: be the human who picks the better answer',
+  chips: 'Try it: send a job to the right chip',
+  cuda: 'Try it: see what sits between your code and the GPU',
+  gpumem: 'Try it: will the model fit in GPU memory?',
+  clouds: 'Try it: pick where to run the model',
+  aidlc: 'Try it: walk the AI development loop',
+  tracing: 'Try it: find the slow step in a trace',
+  evals: 'Try it: grade the answers and get a score',
+  tradeoff: 'Try it: balance accuracy, speed and cost',
+  fail: 'Try it: diagnose why the launch failed',
+  redteam: 'Try it: attack your own assistant',
+  platform: 'Try it: decide what the platform shares',
+  langgraph: 'Try it: run a graph with a loop back',
+  anatomy: 'Try it: send a request through every layer',
 }
 
 export function Slider({ label, value, show, min, max, step = 1, onChange }:
@@ -357,6 +378,24 @@ export function Lab({ id }: { id: LabId }) {
     case 'agenticrag': return <AgenticRagLab />
     case 'graph': return <GraphLab />
     case 'livingkb': return <LivingKbLab />
+    case 'seq': return <SeqLab />
+    case 'pipeline': return <PipelineLab />
+    case 'choosefix': return <ChooseFixLab />
+    case 'distil': return <DistilLab />
+    case 'rlhf': return <RlhfLab />
+    case 'chips': return <ChipsLab />
+    case 'cuda': return <CudaLab />
+    case 'gpumem': return <GpuMemLab />
+    case 'clouds': return <CloudLab />
+    case 'aidlc': return <AidlcLab />
+    case 'tracing': return <TraceLab2 />
+    case 'evals': return <EvalsLab />
+    case 'tradeoff': return <TradeoffLab />
+    case 'fail': return <FailLab />
+    case 'redteam': return <RedTeamLab />
+    case 'platform': return <PlatformLab />
+    case 'langgraph': return <GraphFlowLab />
+    case 'anatomy': return <AnatomyLab />
     default: return null
   }
 }

@@ -1,6 +1,6 @@
 import type { Edge } from '@xyflow/react'
 import { BLOCKS } from '../data/blocks'
-import type { BlockKind } from '../data/blocks'
+import type { BlockKind, MathState } from '../data/blocks'
 import { syncIds } from './graph'
 import type { BlockNode } from './graph'
 
@@ -18,7 +18,7 @@ export interface CanvasFile {
   version: number
   savedAt: string
   temperature: number
-  nodes: { id: string; kind: BlockKind; x: number; y: number }[]
+  nodes: { id: string; kind: BlockKind; x: number; y: number; m?: MathState }[]
   edges: { id: string; source: string; target: string }[]
 }
 
@@ -31,13 +31,31 @@ export function toFile(nodes: BlockNode[], edges: Edge[], temp: number): CanvasF
     version: VERSION,
     savedAt: new Date().toISOString(),
     temperature: +temp.toFixed(1),
-    nodes: nodes.map(n => ({ id: n.id, kind: n.data.kind, x: Math.round(n.position.x), y: Math.round(n.position.y) })),
+    nodes: nodes.map(n => ({ id: n.id, kind: n.data.kind, x: Math.round(n.position.x), y: Math.round(n.position.y), ...(n.data.m ? { m: n.data.m } : {}) })),
     edges: edges.map(e => ({ id: e.id, source: e.source, target: e.target })),
   }
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+const nums = (v: unknown, max: number) => Array.isArray(v) && v.length && v.length <= max && v.every(isNum) ? (v as number[]).map(x => clamp(x, -99, 99)) : undefined
+
+/** Keep only the maths numbers we understand, in safe ranges. Anything else in the file is dropped. */
+function cleanMath(raw: unknown): MathState | undefined {
+  if (!isObj(raw)) return undefined
+  const m: MathState = {}
+  const v = nums(raw.v, 4); if (v) m.v = v
+  if (typeof raw.name === 'string') m.name = raw.name.slice(0, 24)
+  if (Array.isArray(raw.W) && raw.W.length <= 4) {
+    const rows = raw.W.map(r => nums(r, 3))
+    if (rows.every(Boolean)) m.W = rows as number[][]
+  }
+  if (isNum(raw.T)) m.T = clamp(raw.T, 0.1, 5)
+  if (isNum(raw.target)) m.target = clamp(Math.round(raw.target), 0, 5)
+  const h = nums(raw.hist, 20); if (h) m.hist = h
+  return Object.keys(m).length ? m : undefined
+}
 
 /**
  * Check untrusted JSON and turn it into canvas state. Throws an Error with a friendly message
@@ -55,7 +73,8 @@ export function fromFile(raw: unknown): Loaded {
     if (!isObj(n) || typeof n.id !== 'string' || !n.id || seen.has(n.id) || !isNum(n.x) || !isNum(n.y)) { skipped++; continue }
     if (typeof n.kind !== 'string' || !Object.prototype.hasOwnProperty.call(BLOCKS, n.kind)) { skipped++; continue }
     seen.add(n.id)
-    nodes.push({ id: n.id, type: 'block', position: { x: n.x, y: n.y }, data: { kind: n.kind as BlockKind, out: '', lit: false } })
+    const m = cleanMath(n.m)
+    nodes.push({ id: n.id, type: 'block', position: { x: n.x, y: n.y }, data: { kind: n.kind as BlockKind, out: '', lit: false, ...(m ? { m } : {}) } })
   }
 
   const edges: Edge[] = []

@@ -3,6 +3,7 @@ import type { BlockKind } from './blocks'
 import { LESSONS } from './lessons'
 import { MISSIONS } from './missions'
 import type { Check, Mission, MissionStep } from './missions'
+import type { MathTest } from '../playground/mathflow'
 
 /**
  * Lesson scenes: what the canvas shows when you press "Try it on the canvas".
@@ -16,71 +17,67 @@ const open = (k?: BlockKind): Check => ({ type: 'open', k })
 const run: Check = { type: 'run' }
 const lab: Check = { type: 'lab' }
 const all = (...of: Check[]): Check => ({ type: 'all', of })
+const edited = (k: BlockKind): Check => ({ type: 'edited', k })
+const math = (k: BlockKind, test: MathTest, o: { min?: number; max?: number; i?: number } = {}): Check => ({ type: 'math', k, test, ...o })
 
 /** Hand written scenes, keyed by lesson title. */
 const SCENES: Record<string, Omit<Mission, 'id' | 'chapter' | 'lesson'>> = {
   'Vectors and similarity': {
     title: 'Turn words into arrows',
-    real: 'Embeddings and cosine similarity',
-    goal: 'Computers compare meaning by turning text into arrows of numbers. Arrows that point the same way mean similar things. Here your notes become arrows, and the Fetcher finds the one closest to your question.',
-    goalBuild: 'Each note is embedded as a vector. At query time the question is embedded too, and the retriever ranks notes by cosine similarity: (q · d) ÷ (‖q‖ ‖d‖).',
-    start: [['docs', 24, 24], ['embed', 264, 24], ['vector', 504, 24], ['input', 24, 240], ['retr', 504, 240]],
-    pairs: [['docs', 'embed'], ['embed', 'vector']],
-    lab: 'vec',
-    sim: { docs: '3 notes', embed: 'text → [0.9, 0.1, 0.3]', vector: '3 arrows stored', input: '"Can I get my money back?"', retr: 'closest: refunds (0.98)' },
+    real: 'Vectors and cosine similarity',
+    goal: 'Computers compare meaning by turning words into arrows of numbers. Arrows that point the same way mean similar things. These two Arrows are live: drag them and the numbers change.',
+    goalBuild: 'Each Vector block holds v = [x, y]. Wire vector a into vector b and b shows cos(a, b) = (a · b) ÷ (‖a‖ ‖b‖), the score an embedding retriever ranks by.',
+    start: [['mvec', 24, 48, { v: [2, 1], name: 'refund' }], ['mvec', 336, 48, { v: [-1, 2], name: 'money back' }]],
     steps: [
-      { say: 'Tap the glowing Meaning map to see what it does', build: 'Open the Embedding block', check: open('embed'), hint: 'embed' },
-      { say: 'Drag the arrows in the lab under the block page: when do they count as similar?', build: 'Use the lab: move q and d and watch cos(q, d) and the live Python', check: lab },
-      { say: 'Drag a wire from Your question to the Fetcher', build: 'Wire Input → Retriever (the query gets embedded too)', check: link('input', 'retr'), hint: 'input' },
-      { say: 'Now wire the Memory shelf to the Fetcher', build: 'Wire Vector store → Retriever', check: link('vector', 'retr'), hint: 'vector' },
-      { say: 'Press Run and watch the closest note get picked', build: 'Run it: the top cosine score wins', check: run },
+      { say: 'Tap the glowing Arrow to read what it does', build: 'Open a Vector block', check: open('mvec'), hint: 'mvec' },
+      { say: 'Drag the tip of either arrow and watch its numbers change', build: 'Move a vector: drag the tip or type x and y', check: edited('mvec'), hint: 'mvec' },
+      { say: 'Drag a wire from refund to money back to compare them', build: 'Wire Vector → Vector to get cos(a, b)', check: link('mvec', 'mvec'), hint: 'mvec' },
+      { say: 'Same meaning should point the same way. Drag money back until Similarity is above 0.9', build: 'Rotate b until cos(a, b) > 0.9', check: math('mvec', 'cos', { min: 0.9 }), hint: 'mvec' },
+      { say: 'Now make them opposite: Similarity below −0.8', build: 'Point b away from a: cos(a, b) < −0.8', check: math('mvec', 'cos', { max: -0.8 }), hint: 'mvec' },
     ],
   },
   'Matrix multiplication': {
-    title: 'One tiny layer of a model',
+    title: 'Build one tiny layer',
     real: 'A linear layer: y = xW',
-    goal: 'Inside the Word predictor, numbers flow through layers. Each layer multiplies every input number by a weight and adds them up. Stack thousands of these and you get a language model.',
-    goalBuild: 'A dense layer computes y = xW + b. For a token vector x of size d and W of size d × k, each output is a dot product of x with one column of W.',
-    start: [['input', 24, 120], ['llm', 264, 120], ['output', 504, 120]],
-    lab: 'mat',
-    sim: { input: '"cat" → x = [1, 2]', llm: 'x × W = [2.5, 0, 1]', output: 'passed to the next layer' },
+    goal: 'Inside every language model, numbers flow through layers. Each layer mixes the numbers coming in with its own weights to make new numbers. Here the word cat goes in and the Mixer gives a score to three possible next words.',
+    goalBuild: 'x = [1, 2] is a 2D token vector. W is 2 × 3. Each output yⱼ = x · W[:, j]. Real layers are the same with d in the thousands.',
+    start: [['mvec', 24, 72, { v: [1, 2], name: 'cat' }], ['matmul', 336, 48]],
     steps: [
-      { say: 'Tap the glowing Word predictor: layers of multiply and add live inside it', build: 'Open the LLM block', check: open('llm'), hint: 'llm' },
-      { say: 'Change a number in the lab under the block page and watch the outputs change', build: 'Use the lab: edit x or W and check y = xW', check: lab },
-      { say: 'Wire Your question into the Word predictor', build: 'Wire Input → LLM', check: link('input', 'llm'), hint: 'input' },
-      { say: 'Wire the Word predictor to the Answer', build: 'Wire LLM → Output', check: link('llm', 'output'), hint: 'llm' },
-      { say: 'Press Run and follow the numbers through the layer', build: 'Run it and read each block output', check: run },
+      { say: 'Tap the glowing Mixer to read what it does', build: 'Open the Matrix multiply block', check: open('matmul'), hint: 'matmul' },
+      { say: 'Wire the cat Arrow into the Mixer', build: 'Wire Vector → Matrix multiply', check: link('mvec', 'matmul'), hint: 'mvec' },
+      { say: 'Change any weight in the Mixer and watch the scores change. Point at a score to see the sum', build: 'Edit a weight in W and check yⱼ = Σ xᵢ Wᵢⱼ', check: edited('matmul'), hint: 'matmul' },
+      { say: 'Make dog the highest score. Tip: raise the numbers in the dog column', build: 'Make argmax(y) = dog', check: math('matmul', 'top', { i: 1 }), hint: 'matmul' },
+      { say: 'Press Run and read the scores on the Mixer', build: 'Run it', check: run },
     ],
   },
   'Softmax: from scores to chances': {
     title: 'Turn scores into chances',
     real: 'Softmax over logits',
-    goal: 'The Word predictor gives every possible next word a raw score. Softmax turns those scores into chances that add up to 100%, and the Creativity dial decides how sharp those chances are.',
-    goalBuild: 'softmax(zᵢ) = e^(zᵢ/T) ÷ Σⱼ e^(zⱼ/T). The sampler applies it to the logits, then draws the next token.',
-    start: [['input', 24, 120], ['llm', 240, 120], ['sampler', 456, 120], ['output', 672, 120]],
-    pairs: [['input', 'llm']],
-    lab: 'temp',
-    sim: { llm: 'scores: 2.1, 1.3, 0.4', sampler: 'chances: 62%, 28%, 10%' },
+    goal: 'The Mixer gives every word a raw score. The Chance maker turns scores into chances that always add up to 100%, and its slider decides how sure the winner is.',
+    goalBuild: 'softmax(zᵢ) = e^(zᵢ/T) ÷ Σⱼ e^(zⱼ/T). Same order as the logits; T sets how peaked the distribution is.',
+    start: [['mvec', 24, 72, { v: [1, 2], name: 'cat' }], ['matmul', 288, 48], ['softmax', 600, 48]],
+    pairs: [['mvec', 'matmul']],
     steps: [
-      { say: 'Tap the glowing Creativity dial: its page shows the chances', build: 'Open the Temperature sampler', check: open('sampler'), hint: 'sampler' },
-      { say: 'Play with the lab below and see the chances always add up to 100%', build: 'Use the lab: vary T and check the distribution still sums to 1', check: lab },
-      { say: 'Wire Word predictor → Creativity dial → Answer', build: 'Wire LLM → Sampler → Output', check: all(link('llm', 'sampler'), link('sampler', 'output')), hint: 'llm' },
-      { say: 'Press Run and see which word gets picked', build: 'Run it: one token is sampled from the distribution', check: run },
+      { say: 'Wire the Mixer into the glowing Chance maker', build: 'Wire Matrix multiply → Softmax', check: link('matmul', 'softmax'), hint: 'matmul' },
+      { say: 'Tap the Chance maker to read what it does', build: 'Open the Softmax block', check: open('softmax'), hint: 'softmax' },
+      { say: 'Slide Sureness left until the top word has more than 95%', build: 'Lower T until max p > 0.95', check: math('softmax', 'peak', { min: 0.95 }), hint: 'softmax' },
+      { say: 'Now slide right until no word has more than 50%', build: 'Raise T until max p < 0.5', check: math('softmax', 'peak', { max: 0.5 }), hint: 'softmax' },
+      { say: 'Press Run and read the chances', build: 'Run it', check: run },
     ],
   },
   'Loss: how a model learns': {
-    title: 'How wrong was the guess?',
-    real: 'Cross entropy loss',
-    goal: 'While learning, the Word predictor guesses the next word and is told the right one. Loss is a number for how surprised it was. Big surprise means a big correction.',
-    goalBuild: 'Cross entropy for one token is −log p(correct). Training nudges the weights against the gradient of this loss.',
-    start: [['input', 24, 120], ['llm', 264, 120], ['output', 504, 120]],
-    lab: 'xent',
-    sim: { input: '"The capital of France is"', llm: 'guess: Paris 80%', output: '"Paris" (right, loss 0.22, illustrative)' },
+    title: 'Teach the layer yourself',
+    real: 'Cross entropy and one gradient step',
+    goal: 'The right next word is dog, but the model bets on cat. The Surprise meter measures how wrong that is. Each time you press Learn, the Mixer weights shift a little so dog becomes more likely. That is training.',
+    goalBuild: 'L = −log p(dog). Learn applies W ← W − η xᵀ(p − y) ÷ T with η = 0.15. Watch W change in the Mixer and L fall.',
+    start: [['mvec', 24, 72, { v: [1, 2], name: 'cat' }], ['matmul', 264, 48], ['softmax', 576, 48], ['loss', 576, 336]],
+    pairs: [['mvec', 'matmul'], ['matmul', 'softmax']],
     steps: [
-      { say: 'Tap the glowing Word predictor, the part that learns', build: 'Open the LLM block', check: open('llm'), hint: 'llm' },
-      { say: 'Move the slider in the lab: how does the loss change as the guess gets more confident?', build: 'Use the lab: compare −log p at low and high p', check: lab },
-      { say: 'Wire Your question → Word predictor → Answer', build: 'Wire Input → LLM → Output', check: all(link('input', 'llm'), link('llm', 'output')), hint: 'input' },
-      { say: 'Press Run to see one guess and its loss', build: 'Run one forward pass', check: run },
+      { say: 'Wire the Chance maker into the glowing Surprise meter', build: 'Wire Softmax → Loss', check: link('softmax', 'loss'), hint: 'softmax' },
+      { say: 'Tap the Surprise meter to read what it does', build: 'Open the Loss block', check: open('loss'), hint: 'loss' },
+      { say: 'Press Learn one step a few times until the loss is under 0.3. Watch the Mixer weights move', build: 'Take gradient steps until L < 0.3', check: math('loss', 'loss', { max: 0.3 }), hint: 'loss' },
+      { say: 'Change the right answer to car and teach it again until car wins', build: 'Set target = car and train until argmax p = car', check: math('softmax', 'top', { i: 2 }), hint: 'loss' },
+      { say: 'Press Run to see the final guess and its loss', build: 'Run one forward pass', check: run },
     ],
   },
   'From neural networks to transformers': {
