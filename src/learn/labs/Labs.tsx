@@ -3,6 +3,7 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import type { LabId } from '../../data/lessons'
 import { WORDS, softmax, cosine, dot, NOTES, QUERIES } from '../../lib/math'
 import { Bars } from './Bars'
+import { AgentIngredientsLab, GatewayLab, McpLab, MemoryLab, RolesLab, SkillsLab, SubsystemsLab, TeamSizeLab } from './AgentLabs'
 
 export const LAB_TITLES: Record<Exclude<LabId, ''>, string> = {
   vec: 'Try it: drag the arrows and watch the similarity',
@@ -20,9 +21,17 @@ export const LAB_TITLES: Record<Exclude<LabId, ''>, string> = {
   refund: 'Try it: step through a refund request',
   inject: 'Try it: switch the defence on and off',
   lora: 'Try it: how much does LoRA actually train?',
+  ingredients: 'Try it: add the ingredients that make an agent',
+  subsystems: 'Try it: break one subsystem and watch the agent fail',
+  memory: 'Try it: choose what the agent writes in its diary',
+  teamsize: 'Try it: how many agents does this job need?',
+  roles: 'Try it: route a refund through a team with clear roles',
+  mcp: 'Try it: count the integrations with and without MCP',
+  skills: 'Try it: does the agent need a tool or a skill?',
+  gateway: 'Try it: route requests and survive an outage',
 }
 
-function Slider({ label, value, show, min, max, step = 1, onChange }:
+export function Slider({ label, value, show, min, max, step = 1, onChange }:
   { label: string; value: number; show: ReactNode; min: number; max: number; step?: number; onChange: (v: number) => void }) {
   return (
     <>
@@ -329,6 +338,14 @@ export function Lab({ id }: { id: LabId }) {
     case 'agent': case 'rag': case 'refund': return <TraceLab id={id} />
     case 'inject': return <InjectLab />
     case 'lora': return <LoraLab />
+    case 'ingredients': return <AgentIngredientsLab />
+    case 'subsystems': return <SubsystemsLab />
+    case 'memory': return <MemoryLab />
+    case 'teamsize': return <TeamSizeLab />
+    case 'roles': return <RolesLab />
+    case 'mcp': return <McpLab />
+    case 'skills': return <SkillsLab />
+    case 'gateway': return <GatewayLab />
     default: return null
   }
 }
