@@ -1,29 +1,32 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ReactFlow, Background, BackgroundVariant, Controls, addEdge, useEdgesState, useNodesState, useReactFlow, ReactFlowProvider,
-} from '@xyflow/react'
-import type { ChangeEvent } from 'react'
 import type { Connection, Edge } from '@xyflow/react'
+import {
+  Background, BackgroundVariant, Controls,
+  ReactFlow,
+  ReactFlowProvider,
+  addEdge, useEdgesState, useNodesState, useReactFlow,
+} from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { BLOCKS, GROUP_COLOUR, PALETTE, isMath } from '../data/blocks'
+import type { ChangeEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BlockKind, MathState } from '../data/blocks'
-import { sampleWord } from '../lib/math'
+import { BLOCKS, GROUP_COLOUR, PALETTE, isMath } from '../data/blocks'
 import { LESSONS } from '../data/lessons'
-import { MISSIONS } from '../data/missions'
 import type { Mission } from '../data/missions'
+import { MISSIONS } from '../data/missions'
 import { TOUR, sceneFor } from '../data/scenes'
+import { sampleWord } from '../lib/math'
 import { useMissionProgress } from '../state/missions'
 import { BlockNode } from './BlockNode'
-import { Notebook } from './Notebook'
-import { Coach, CoachLab, firstOpen, unlocked } from './Coach'
 import type { Guide } from './Coach'
-import { buildGraph, checkStep, exampleGraph, levels, makeNode, mathChecks, mathKey } from './graph'
+import { Coach, firstOpen, unlocked } from './Coach'
 import type { BlockNode as BN } from './graph'
+import { buildGraph, checkStep, exampleGraph, levels, makeNode, mathChecks, mathKey } from './graph'
 import { HintContext } from './hint'
-import { MathContext } from './MathBody'
 import type { MathApi } from './MathBody'
+import { MathContext } from './MathBody'
 import { evaluate, learnStep, summary } from './mathflow'
 import type { Mode } from './mode'
+import { Notebook } from './Notebook'
 import { MINE_KEY, downloadCanvas, loadCanvas, readCanvasFile, saveCanvas } from './storage'
 
 const nodeTypes = { block: BlockNode }
@@ -190,7 +193,7 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
   }, [msg])
   const stamp = msg ?? (saved === null ? null
     : saved ? { text: mode === 'build' ? 'Autosaved to localStorage' : 'Saved in this browser' }
-    : { text: 'Could not save in this browser. Use Save to file instead.', err: true })
+      : { text: 'Could not save in this browser. Use Save to file instead.', err: true })
 
   const exportFile = () => {
     closeFile()
@@ -271,84 +274,83 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
   const sampler = nodes.some(n => n.data.kind === 'sampler')
   return (
     <>
-    {/* Canvas toolbar: three clearly separate zones, Build, Run and File. */}
-    <div className="ptool" role="toolbar" aria-label="Canvas tools">
-      <div className="zone editz" role="group" aria-label="Edit">
-        <span className="zone-label">Edit</span>
-        <button onClick={undo} disabled={!history.length} title="Undo (Ctrl+Z)">↶ Undo</button>
-        <button onClick={reset} title="Load the example RAG bot">Example</button>
-        <button onClick={clear} title="Remove every block">Clear</button>
-      </div>
-      <div className="zone runz" role="group" aria-label="Run">
-        <span className="zone-label">Run</span>
-        <button className="run big" onClick={run}>▶ Run</button>
-        <label className="dial" title={sampler ? 'Creativity dial' : 'Add a Creativity dial block to use this'}>
-          <span>{mode === 'build' ? 'Temperature' : 'Creativity'} <b>{temp.toFixed(1)}</b></span>
-          <input type="range" min={0.1} max={2} step={0.1} value={temp} onChange={e => setTemp(+e.target.value)} aria-label="Creativity dial (temperature)" />
-        </label>
-      </div>
-      <div className="zone filez" role="group" aria-label="File">
-        <span className="zone-label">File</span>
-        <details className="menu" ref={file}>
-          <summary>File ▾</summary>
-          <div className="menu-pop">
-            <button onClick={exportFile}>{mode === 'build' ? 'Export JSON' : 'Save to file'}</button>
-            <button onClick={openFile}>{mode === 'build' ? 'Import JSON' : 'Open a file'}</button>
-            <p className="hint">Your canvas also saves in this browser automatically.</p>
-          </div>
-        </details>
-      </div>
-    </div>
-    <main className="wrap">
-      <aside className="pal">
-        <h2>Pencil case</h2>
-        {PALETTE.map(([grp, ks]) => (
-          <div key={grp} style={{ display: 'contents' }}>
-            <div className="group">{grp}</div>
-            {ks.map(k => (
-              <button key={k} className="pb" onClick={() => addBlock(k)}>
-                <i style={{ background: GROUP_COLOUR[BLOCKS[k].g] }} />{mode === 'build' ? BLOCKS[k].real : BLOCKS[k].name}
-              </button>
-            ))}
-          </div>
-        ))}
-      </aside>
-      <section className="board" aria-label="Canvas">
-        <MathContext.Provider value={mathApi}>
-        <HintContext.Provider value={hint}>
-          <ReactFlow
-            nodes={nodes} edges={edges} nodeTypes={nodeTypes}
-            onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onBeforeDelete={async () => { onDelete(); return true }}
-            snapToGrid snapGrid={[24, 24]} fitView fitViewOptions={{ padding: .15, maxZoom: 1.1 }} minZoom={.4} maxZoom={1.6}
-            deleteKeyCode={['Backspace', 'Delete']} defaultEdgeOptions={{ type: 'smoothstep' }} proOptions={{ hideAttribution: true }}
-          >
-            <Background variant={BackgroundVariant.Lines} gap={24} color="var(--grid)" />
-            <Controls showInteractive={false} position="top-right" />
-          </ReactFlow>
-        </HintContext.Provider>
-        </MathContext.Provider>
-        {stamp && <div className={'stamp' + (stamp.err ? ' err' : '')} role="status" aria-live="polite">{stamp.text}</div>}
-        <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={onPick} />
-      </section>
-      <div className="side">
-        <div className="modebar">
-          <span>Explain it as</span>
-          <div className="seg" role="group" aria-label="Explanation depth">
-            <button aria-pressed={mode === 'explore'} onClick={() => setMode('explore')} title="Friendly names and plain words">Explore</button>
-            <button aria-pressed={mode === 'build'} onClick={() => setMode('build')} title="Real names, formulas and settings">Build</button>
-          </div>
+      {/* Canvas toolbar: three clearly separate zones, Build, Run and File. */}
+      <div className="ptool" role="toolbar" aria-label="Canvas tools">
+        <div className="zone editz" role="group" aria-label="Edit">
+          <span className="zone-label">Edit</span>
+          <button onClick={undo} disabled={!history.length} title="Undo (Ctrl+Z)">↶ Undo</button>
+          <button onClick={reset} title="Load the example RAG bot">Example</button>
+          <button onClick={clear} title="Remove every block">Clear</button>
         </div>
-        <Coach
-          guide={guide} g={g} ok={ok} done={done} lessonCount={LESSONS.length}
-          onRun={run} onRestart={() => g && loadStarter(g)} onLesson={coachLesson} onGuide={setGuide}
-        />
-        <Notebook
-          kind={selected?.data.kind ?? null} temp={temp} setTemp={setTemp} onLesson={onLesson}
-          onRemove={() => { if (!selected) return; snap(); setNodes(ns => ns.filter(n => n.id !== selected.id)); setEdges(es => es.filter(e => e.source !== selected.id && e.target !== selected.id)) }}
-        />
-        <CoachLab g={g} onUse={() => setLabUsed(true)} />
+        <div className="zone runz" role="group" aria-label="Run">
+          <span className="zone-label">Run</span>
+          <button className="run big" onClick={run}>▶ Run</button>
+          <label className="dial" title={sampler ? 'Creativity dial' : 'Add a Creativity dial block to use this'}>
+            <span>{mode === 'build' ? 'Temperature' : 'Creativity'} <b>{temp.toFixed(1)}</b></span>
+            <input type="range" min={0.1} max={2} step={0.1} value={temp} onChange={e => setTemp(+e.target.value)} aria-label="Creativity dial (temperature)" />
+          </label>
+        </div>
+        <div className="zone filez" role="group" aria-label="File">
+          <span className="zone-label">File</span>
+          <details className="menu" ref={file}>
+            <summary>File ▾</summary>
+            <div className="menu-pop">
+              <button onClick={exportFile}>{mode === 'build' ? 'Export JSON' : 'Save to file'}</button>
+              <button onClick={openFile}>{mode === 'build' ? 'Import JSON' : 'Open a file'}</button>
+              <p className="hint">Your canvas also saves in this browser automatically.</p>
+            </div>
+          </details>
+        </div>
       </div>
-    </main>
+      <main className="wrap">
+        <aside className="pal">
+          <h2>Pencil case</h2>
+          {PALETTE.map(([grp, ks]) => (
+            <div key={grp} style={{ display: 'contents' }}>
+              <div className="group">{grp}</div>
+              {ks.map(k => (
+                <button key={k} className="pb" onClick={() => addBlock(k)}>
+                  <i style={{ background: GROUP_COLOUR[BLOCKS[k].g] }} />{mode === 'build' ? BLOCKS[k].real : BLOCKS[k].name}
+                </button>
+              ))}
+            </div>
+          ))}
+        </aside>
+        <section className="board" aria-label="Canvas">
+          <MathContext.Provider value={mathApi}>
+            <HintContext.Provider value={hint}>
+              <ReactFlow
+                nodes={nodes} edges={edges} nodeTypes={nodeTypes}
+                onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onBeforeDelete={async () => { onDelete(); return true }}
+                snapToGrid snapGrid={[24, 24]} fitView fitViewOptions={{ padding: .15, maxZoom: 1.1 }} minZoom={.4} maxZoom={1.6}
+                deleteKeyCode={['Backspace', 'Delete']} defaultEdgeOptions={{ type: 'smoothstep' }} proOptions={{ hideAttribution: true }}
+              >
+                <Background variant={BackgroundVariant.Lines} gap={24} color="var(--grid)" />
+                <Controls showInteractive={false} position="top-right" />
+              </ReactFlow>
+            </HintContext.Provider>
+          </MathContext.Provider>
+          {stamp && <div className={'stamp' + (stamp.err ? ' err' : '')} role="status" aria-live="polite">{stamp.text}</div>}
+          <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={onPick} />
+        </section>
+        <div className="side">
+          <div className="modebar">
+            <span>Explain it as</span>
+            <div className="seg" role="group" aria-label="Explanation depth">
+              <button aria-pressed={mode === 'explore'} onClick={() => setMode('explore')} title="Friendly names and plain words">Explore</button>
+              <button aria-pressed={mode === 'build'} onClick={() => setMode('build')} title="Real names, formulas and settings">Build</button>
+            </div>
+          </div>
+          <Coach
+            guide={guide} g={g} ok={ok} done={done} lessonCount={LESSONS.length}
+            onRun={run} onRestart={() => g && loadStarter(g)} onLesson={coachLesson} onGuide={setGuide}
+          />
+          <Notebook
+            kind={selected?.data.kind ?? null} temp={temp} setTemp={setTemp} onLesson={onLesson}
+            onRemove={() => { if (!selected) return; snap(); setNodes(ns => ns.filter(n => n.id !== selected.id)); setEdges(es => es.filter(e => e.source !== selected.id && e.target !== selected.id)) }}
+          />
+        </div>
+      </main>
     </>
   )
 }
