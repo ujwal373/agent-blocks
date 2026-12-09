@@ -9,7 +9,7 @@ import { useProgress } from './state/progress'
 
 type View = 'home' | 'learn' | 'play'
 const HASH: Record<View, string> = { home: '#home', learn: '#learn', play: '#playground' }
-const viewOf = (h: string): View => h === '#playground' ? 'play' : h === '#learn' ? 'learn' : 'home'
+const viewOf = (h: string): View => h === '#playground' || h.startsWith('#share=') ? 'play' : h === '#learn' ? 'learn' : 'home'
 type Theme = 'light' | 'dark'
 
 /** Light or dark: your saved choice, otherwise your device setting. index.html applies a saved choice before first paint. */
@@ -21,6 +21,8 @@ function startTheme(): Theme {
 
 export default function App() {
   const [view, setView] = useState<View>(() => viewOf(location.hash))
+  // A share link (#share=...) opens its canvas once; the address bar then goes back to #playground.
+  const [shared] = useState<string | null>(() => location.hash.startsWith('#share=') ? location.hash.slice(7) : null)
   const [mode, setMode] = useState<Mode>('explore')
   const [cur, setCur] = useState(0)
   const [focus, setFocus] = useState<{ lesson: number; nonce: number } | null>(null)
@@ -65,7 +67,7 @@ export default function App() {
       {view === 'home' && <Home done={done} onLesson={openLesson} onPlay={() => setView('play')} />}
       {/* Both views stay mounted so the canvas keeps its blocks while you read a lesson. */}
       <div hidden={view !== 'learn'}><LearnView cur={cur} setCur={setCur} done={done} toggleDone={toggle} onTry={tryLesson} /></div>
-      <div hidden={view !== 'play'}><Playground visible={view === 'play'} focus={focus} onLesson={openLesson} mode={mode} setMode={setMode} /></div>
+      <div hidden={view !== 'play'}><Playground visible={view === 'play'} shared={shared} focus={focus} onLesson={openLesson} mode={mode} setMode={setMode} /></div>
       <Welcome open={welcome} onClose={() => setWelcome(false)} onLearn={() => setView('learn')} onPlay={() => setView('play')} />
     </ModeContext.Provider>
   )

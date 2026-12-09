@@ -27,6 +27,7 @@ import { DialContext, MathContext } from './MathBody'
 import { evaluate, learnStep, summary } from './mathflow'
 import type { Mode } from './mode'
 import { Notebook } from './Notebook'
+import { LONG_LINK, copyText, makeShareLink, readShareLink } from './share'
 import { MINE_KEY, downloadCanvas, loadCanvas, readCanvasFile, saveCanvas } from './storage'
 
 const nodeTypes = { block: BlockNode }
@@ -55,6 +56,8 @@ const guideOf = (g: Guide): Mission | null =>
 
 interface Props {
   visible: boolean
+  /** the part of a share link after #share=, opened once when the page loads */
+  shared: string | null
   /** set by "Try it on the canvas": open that lesson's scene */
   focus: { lesson: number; nonce: number } | null
   onLesson: (i: number) => void
@@ -65,7 +68,7 @@ interface Props {
 /** How many steps Undo can go back. */
 const UNDO_LIMIT = 30
 
-function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
+function Inner({ visible, shared, focus, onLesson, mode, setMode }: Props) {
   const { done, finish } = useMissionProgress()
   const [guide, setGuideState] = useState<Guide>(() => loadGuide(done))
   const g = useMemo(() => guideOf(guide), [guide])
@@ -77,6 +80,8 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
   const [temp, setTemp] = useState(start.temp)
   const [saved, setSaved] = useState<boolean | null>(null)
   const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null)
+  /** a share link the browser would not copy, shown in the File menu to copy by hand */
+  const [linkBox, setLinkBox] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const [runTemps, setRunTemps] = useState<number[]>([])
   const [opened, setOpened] = useState<Set<BlockKind>>(new Set())
@@ -178,6 +183,25 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
   useEffect(() => {
     if (focus) setGuide({ t: 'scene', lesson: focus.lesson })
   }, [focus?.nonce]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Opening a share link: show that canvas in Free build. Your previous canvas is one Undo away.
+  useEffect(() => {
+    if (!shared) return
+    readShareLink(shared).then(({ canvas, skipped }) => {
+      if (guide.t !== 'free') { setGuideState({ t: 'free' }); saveGuide({ t: 'free' }); resetProgress() }
+      snap()
+      setNodes(canvas.nodes); setEdges(canvas.edges); setTemp(canvas.temp); fit()
+      setMsg({ text: `Opened a shared canvas with ${canvas.nodes.length} blocks` + (skipped ? ` (skipped ${skipped} unknown)` : '') + '. Undo brings your own back.' })
+    }).catch(err => setMsg({ text: err instanceof Error ? err.message : 'Could not open that share link.', err: true }))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const shareLink = async () => {
+    if (!nodes.length) { closeFile(); setMsg({ text: 'Add some blocks first, then share.', err: true }); return }
+    const url = await makeShareLink(nodes, edges, temp)
+    const long = url.length > LONG_LINK ? ' It is long, so some chat apps may cut it: Save to file is safer.' : ''
+    if (await copyText(url)) { closeFile(); setLinkBox(null); setMsg({ text: `Link copied. Anyone who opens it sees this canvas.${long}`, err: !!long }) }
+    else setLinkBox(url) // clipboard blocked: show the link so it can be copied by hand
+  }
 
   // Autosave: wait until the canvas has been still for 400 ms, then write it to localStorage.
   useEffect(() => {
@@ -292,7 +316,11 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
             <div className="menu-pop">
               <button onClick={exportFile}>{mode === 'build' ? 'Export JSON' : 'Save to file'}</button>
               <button onClick={openFile}>{mode === 'build' ? 'Import JSON' : 'Open a file'}</button>
-              <p className="hint">Your canvas also saves in this browser automatically.</p>
+              <button onClick={shareLink}>Copy share link</button>
+              {linkBox && <label className="linkbox">Copy this link:
+                <input readOnly value={linkBox} onFocus={e => e.target.select()} autoFocus />
+              </label>}
+              <p className="hint">Your canvas also saves in this browser automatically. A share link holds the whole canvas inside the link: nothing is uploaded.</p>
             </div>
           </details>
         </div>

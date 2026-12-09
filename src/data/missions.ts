@@ -80,7 +80,7 @@ export const MISSIONS: Mission[] = [
     goal: 'The same model can sound careful or playful. Wire up the dial, then run it once for a factual job and once for a creative one.',
     goalBuild: 'Insert a temperature sampler after the LLM and compare outputs at low and high T. Same logits, different softmax sharpness.',
     lesson: 'Temperature, top p and top k',
-    start: [['input', 24, 24], ['llm', 240, 24], ['sampler', 456, 24], ['output', 672, 24]],
+    start: [['input', 24, 24], ['llm', 240, 24], ['sampler', 456, 24], ['output', 720, 24]],
     steps: [
       { say: 'Send your question to the word predictor', build: 'Route Input to the LLM (a prompt template in between is fine)', check: path('input', 'llm') },
       { say: 'Put the creativity dial between the predictor and the answer', build: 'Wire LLM → Temperature sampler → Output', check: all(link('llm', 'sampler'), link('sampler', 'output')) },
@@ -99,7 +99,7 @@ export const MISSIONS: Mission[] = [
     start: [
       ['docs', 24, 24], ['chunk', 216, 24], ['embed', 408, 24], ['vector', 600, 24],
       ['input', 24, 216], ['retr', 216, 216], ['prompt', 408, 216],
-      ['llm', 216, 408], ['sampler', 408, 408], ['output', 600, 408],
+      ['llm', 216, 408], ['sampler', 408, 408], ['output', 648, 408],
     ],
     steps: [
       { say: 'Put notes on the memory shelf', build: 'Ingest: Documents → Chunker → Embedding → Vector store', check: all(path('docs', 'embed'), link('embed', 'vector')) },

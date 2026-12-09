@@ -3109,3 +3109,19 @@ table.evals td.own {
     grid-row: auto
   }
 }
+
+/* Share link that could not be copied automatically */
+.linkbox {
+  display: grid;
+  gap: 4px;
+  font-size: 13px
+}
+
+.linkbox input {
+  width: 100%;
+  font: 12px var(--mono);
+  padding: 6px;
+  border: 2px solid var(--ink);
+  background: var(--bg);
+  color: var(--ink)
+}

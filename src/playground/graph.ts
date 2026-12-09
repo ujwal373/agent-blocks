@@ -1,8 +1,8 @@
 import type { Edge, Node } from '@xyflow/react'
 import type { BlockKind, MathState } from '../data/blocks'
 import type { Check } from '../data/missions'
-import { MATH_DEFAULT, mathPasses } from './mathflow'
 import type { MathVal } from './mathflow'
+import { MATH_DEFAULT, mathPasses } from './mathflow'
 
 export interface BlockData extends Record<string, unknown> {
   kind: BlockKind
@@ -48,7 +48,7 @@ export function exampleGraph(): { nodes: BlockNode[]; edges: Edge[] } {
     [
       ['docs', 24, 24], ['chunk', 216, 24], ['embed', 408, 24], ['vector', 600, 24],
       ['input', 24, 216], ['retr', 216, 216], ['prompt', 408, 216],
-      ['llm', 216, 408], ['sampler', 408, 408], ['output', 600, 408],
+      ['llm', 216, 408], ['sampler', 408, 408], ['output', 648, 408],
     ],
     [['docs', 'chunk'], ['chunk', 'embed'], ['embed', 'vector'], ['vector', 'retr'], ['input', 'retr'], ['retr', 'prompt'], ['prompt', 'llm'], ['llm', 'sampler'], ['sampler', 'output']],
   )
