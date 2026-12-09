@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Welcome, firstVisit } from './intro/Welcome'
+import { Home } from './intro/Home'
+import { Welcome } from './intro/Welcome'
 import { LearnView } from './learn/LearnView'
 import { Playground } from './playground/Playground'
 import type { Mode } from './playground/mode'
 import { ModeContext } from './playground/mode'
 import { useProgress } from './state/progress'
 
-type View = 'learn' | 'play'
+type View = 'home' | 'learn' | 'play'
+const HASH: Record<View, string> = { home: '#home', learn: '#learn', play: '#playground' }
+const viewOf = (h: string): View => h === '#playground' ? 'play' : h === '#learn' ? 'learn' : 'home'
 type Theme = 'light' | 'dark'
 
 /** Light or dark: your saved choice, otherwise your device setting. index.html applies a saved choice before first paint. */
@@ -17,12 +20,13 @@ function startTheme(): Theme {
 }
 
 export default function App() {
-  const [view, setView] = useState<View>(location.hash === '#playground' ? 'play' : 'learn')
+  const [view, setView] = useState<View>(() => viewOf(location.hash))
   const [mode, setMode] = useState<Mode>('explore')
   const [cur, setCur] = useState(0)
   const [focus, setFocus] = useState<{ lesson: number; nonce: number } | null>(null)
   const { done, toggle } = useProgress()
-  const [welcome, setWelcome] = useState(firstVisit)
+  // The homepage now introduces AgentBlocks, so the About card only opens when asked.
+  const [welcome, setWelcome] = useState(false)
   const [theme, setTheme] = useState<Theme>(startTheme)
   const flipTheme = () => {
     const t: Theme = theme === 'dark' ? 'light' : 'dark'
@@ -31,7 +35,9 @@ export default function App() {
   }
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
 
-  useEffect(() => { try { history.replaceState(null, '', view === 'learn' ? '#learn' : '#playground') } catch { /* sandboxed */ } }, [view])
+  useEffect(() => { try { history.replaceState(null, '', HASH[view]) } catch { /* sandboxed */ } }, [view])
+  // A new view starts at the top of the page.
+  useEffect(() => { window.scrollTo(0, 0) }, [view])
 
   const tryLesson = (i: number) => { setFocus({ lesson: i, nonce: Date.now() }); setView('play') }
   const openLesson = (i: number) => { setCur(i); setView('learn') }
@@ -41,11 +47,12 @@ export default function App() {
       {/* The header is navigation only; canvas tools live in the Playground's own toolbar. */}
       <header className="top">
         <div>
-          <h1><span>AgentBlocks</span></h1>
+          <h1><a href="#home" className="brand" onClick={e => { e.preventDefault(); setView('home') }}><span>AgentBlocks</span></a></h1>
           <p className="sub">Learn how AI agents work, then snap the pieces together like Lego.</p>
         </div>
         <nav className="tools" aria-label="Main">
           <div className="seg" role="group" aria-label="View">
+            <button aria-pressed={view === 'home'} onClick={() => setView('home')}>Home</button>
             <button aria-pressed={view === 'learn'} onClick={() => setView('learn')}>Learn</button>
             <button aria-pressed={view === 'play'} onClick={() => setView('play')}>Playground</button>
           </div>
@@ -55,6 +62,7 @@ export default function App() {
           <button onClick={() => setWelcome(true)} title="What AgentBlocks is and who built it">About</button>
         </nav>
       </header>
+      {view === 'home' && <Home done={done} onLesson={openLesson} onPlay={() => setView('play')} />}
       {/* Both views stay mounted so the canvas keeps its blocks while you read a lesson. */}
       <div hidden={view !== 'learn'}><LearnView cur={cur} setCur={setCur} done={done} toggleDone={toggle} onTry={tryLesson} /></div>
       <div hidden={view !== 'play'}><Playground visible={view === 'play'} focus={focus} onLesson={openLesson} mode={mode} setMode={setMode} /></div>

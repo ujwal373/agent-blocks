@@ -14,8 +14,8 @@ interface Props {
   onPlay: () => void
 }
 
-/** Author links shown at the bottom of the welcome card. */
-const AUTHOR = {
+/** Author links shown on the homepage and at the bottom of the About card. */
+export const AUTHOR = {
   name: 'Ujwal Mojidra',
   github: 'https://github.com/ujwal373',
   linkedin: 'https://www.linkedin.com/in/ujwalmojidra/',
