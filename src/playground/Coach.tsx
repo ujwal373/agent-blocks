@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { Mission } from '../data/missions'
 import { MISSIONS } from '../data/missions'
-import { Lab, LAB_TITLES } from '../learn/labs/Labs'
 import { needsRun } from './graph'
 import { useMode } from './mode'
 
@@ -29,7 +28,7 @@ interface Props {
 
 /**
  * The coach: tells the learner what they are looking at, shows one step at a time with live ticks,
- * offers the right next move when they finish, and holds the lesson lab so maths sits next to the canvas.
+ * offers the right next move when they finish.
  */
 export function Coach({ guide, g, ok, done, lessonCount, onRun, onRestart, onLesson, onGuide }: Props) {
   const build = useMode() === 'build'
@@ -57,7 +56,7 @@ export function Coach({ guide, g, ok, done, lessonCount, onRun, onRestart, onLes
   const count = ok.filter(Boolean).length
   const kicker = guide.t === 'scene' ? `Lesson ${guide.lesson + 1}, ${g.chapter}`
     : guide.t === 'mission' ? `Mission ${guide.i + 1} of ${MISSIONS.length}, ${g.chapter}`
-    : 'Quick tour'
+      : 'Quick tour'
   const nextLocked = guide.t === 'mission' && guide.i < MISSIONS.length - 1 && !unlocked(guide.i + 1, done)
 
   return (
@@ -81,7 +80,6 @@ export function Coach({ guide, g, ok, done, lessonCount, onRun, onRestart, onLes
             <p className="now-tag">Do this now</p>
             <p>{build ? g.steps[cur].build : g.steps[cur].say}</p>
             {needsRun(g.steps[cur].check) && <button className="run" onClick={onRun}>▶ Run</button>}
-            {g.steps[cur].check.type === 'lab' && <button onClick={() => document.getElementById('coach-lab')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Show me the lab ↓</button>}
           </div>
         </div>}
         <p className="sr-only" aria-live="polite">{complete ? 'All steps done.' : `Step ${cur + 1}: ${build ? g.steps[cur].build : g.steps[cur].say}`}</p>
@@ -123,18 +121,6 @@ export function Coach({ guide, g, ok, done, lessonCount, onRun, onRestart, onLes
         {nextLocked && <p className="hint">Finish this mission to unlock the next one.</p>}
       </>}
       {switcher}
-    </section>
-  )
-}
-
-/** The lesson lab, shown under the block page so the maths sits right next to the canvas. */
-export function CoachLab({ g, onUse }: { g: Mission | null; onUse: () => void }) {
-  if (!g?.lab) return null
-  return (
-    <section id="coach-lab" className="coach-lab" aria-label="Lab" onPointerDownCapture={onUse} onInputCapture={onUse} onKeyDownCapture={onUse}>
-      <p className="label">Play with it</p>
-      <h3>{LAB_TITLES[g.lab]}</h3>
-      <Lab id={g.lab} />
     </section>
   )
 }
