@@ -129,7 +129,7 @@ const SCENES: Record<string, Omit<Mission, 'id' | 'chapter' | 'lesson'>> = {
     pairs: [['input', 'llm']],
     steps: [
       { say: 'Wire Word predictor → Creativity dial → Answer', build: 'Wire LLM → Sampler → Output', check: all(link('llm', 'sampler'), link('sampler', 'output')), hint: 'sampler' },
-      { say: 'Tap the Creativity dial, turn it to 0.3 or lower, then Run', build: 'Run with T ≤ 0.3', check: { type: 'run', maxT: 0.3 }, hint: 'sampler' },
+      { say: 'Drag the slider on the Creativity dial to 0.3 or lower (Safe), then Run', build: 'Run with T ≤ 0.3', check: { type: 'run', maxT: 0.3 }, hint: 'sampler' },
       { say: 'Now turn it to 1.2 or higher and Run again', build: 'Run with T ≥ 1.2', check: { type: 'run', minT: 1.2 }, hint: 'sampler' },
     ],
   },

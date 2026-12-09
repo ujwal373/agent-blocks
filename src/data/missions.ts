@@ -1,7 +1,7 @@
-import type { BlockKind } from './blocks'
-import type { LabId } from './lessons'
 import type { Placed } from '../playground/graph'
 import type { MathTest } from '../playground/mathflow'
+import type { BlockKind } from './blocks'
+import type { LabId } from './lessons'
 
 /**
  * Missions: guided builds on the Playground canvas.
@@ -84,8 +84,8 @@ export const MISSIONS: Mission[] = [
     steps: [
       { say: 'Send your question to the word predictor', build: 'Route Input to the LLM (a prompt template in between is fine)', check: path('input', 'llm') },
       { say: 'Put the creativity dial between the predictor and the answer', build: 'Wire LLM → Temperature sampler → Output', check: all(link('llm', 'sampler'), link('sampler', 'output')) },
-      { say: 'Factual job: tap the dial, turn it to 0.3 or lower, then Run', build: 'Run with T ≤ 0.3 (near greedy decoding)', check: { type: 'run', maxT: 0.3 } },
-      { say: 'Creative job: turn the dial to 1.2 or higher and Run again', build: 'Run with T ≥ 1.2 (flatter distribution, more varied picks)', check: { type: 'run', minT: 1.2 } },
+      { say: 'Factual job: drag the slider on the Creativity dial to 0.3 or lower (Safe), then Run', build: 'Run with T ≤ 0.3 (near greedy decoding)', check: { type: 'run', maxT: 0.3 } },
+      { say: 'Creative job: drag the slider to 1.2 or higher and Run again', build: 'Run with T ≥ 1.2 (flatter distribution, more varied picks)', check: { type: 'run', minT: 1.2 } },
     ],
   },
   {

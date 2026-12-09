@@ -23,7 +23,7 @@ import type { BlockNode as BN } from './graph'
 import { buildGraph, checkStep, exampleGraph, levels, makeNode, mathChecks, mathKey } from './graph'
 import { HintContext } from './hint'
 import type { MathApi } from './MathBody'
-import { MathContext } from './MathBody'
+import { DialContext, MathContext } from './MathBody'
 import { evaluate, learnStep, summary } from './mathflow'
 import type { Mode } from './mode'
 import { Notebook } from './Notebook'
@@ -271,7 +271,6 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
     if (j >= 0) onLesson(j)
   }
 
-  const sampler = nodes.some(n => n.data.kind === 'sampler')
   return (
     <>
       {/* Canvas toolbar: three clearly separate zones, Build, Run and File. */}
@@ -285,10 +284,6 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
         <div className="zone runz" role="group" aria-label="Run">
           <span className="zone-label">Run</span>
           <button className="run big" onClick={run}>▶ Run</button>
-          <label className="dial" title={sampler ? 'Creativity dial' : 'Add a Creativity dial block to use this'}>
-            <span>{mode === 'build' ? 'Temperature' : 'Creativity'} <b>{temp.toFixed(1)}</b></span>
-            <input type="range" min={0.1} max={2} step={0.1} value={temp} onChange={e => setTemp(+e.target.value)} aria-label="Creativity dial (temperature)" />
-          </label>
         </div>
         <div className="zone filez" role="group" aria-label="File">
           <span className="zone-label">File</span>
@@ -317,19 +312,21 @@ function Inner({ visible, focus, onLesson, mode, setMode }: Props) {
           ))}
         </aside>
         <section className="board" aria-label="Canvas">
-          <MathContext.Provider value={mathApi}>
-            <HintContext.Provider value={hint}>
-              <ReactFlow
-                nodes={nodes} edges={edges} nodeTypes={nodeTypes}
-                onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onBeforeDelete={async () => { onDelete(); return true }}
-                snapToGrid snapGrid={[24, 24]} fitView fitViewOptions={{ padding: .15, maxZoom: 1.1 }} minZoom={.4} maxZoom={1.6}
-                deleteKeyCode={['Backspace', 'Delete']} defaultEdgeOptions={{ type: 'smoothstep' }} proOptions={{ hideAttribution: true }}
-              >
-                <Background variant={BackgroundVariant.Lines} gap={24} color="var(--grid)" />
-                <Controls showInteractive={false} position="top-right" />
-              </ReactFlow>
-            </HintContext.Provider>
-          </MathContext.Provider>
+          <DialContext.Provider value={{ temp, setTemp }}>
+            <MathContext.Provider value={mathApi}>
+              <HintContext.Provider value={hint}>
+                <ReactFlow
+                  nodes={nodes} edges={edges} nodeTypes={nodeTypes}
+                  onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onBeforeDelete={async () => { onDelete(); return true }}
+                  snapToGrid snapGrid={[24, 24]} fitView fitViewOptions={{ padding: .15, maxZoom: 1.1 }} minZoom={.4} maxZoom={1.6}
+                  deleteKeyCode={['Backspace', 'Delete']} defaultEdgeOptions={{ type: 'smoothstep' }} proOptions={{ hideAttribution: true }}
+                >
+                  <Background variant={BackgroundVariant.Lines} gap={24} color="var(--grid)" />
+                  <Controls showInteractive={false} position="top-right" />
+                </ReactFlow>
+              </HintContext.Provider>
+            </MathContext.Provider>
+          </DialContext.Provider>
           {stamp && <div className={'stamp' + (stamp.err ? ' err' : '')} role="status" aria-live="polite">{stamp.text}</div>}
           <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={onPick} />
         </section>

@@ -2723,3 +2723,55 @@ table.evals td.own {
     border-bottom: 2px solid var(--ink)
   }
 }
+
+/* Creativity dial block: the temperature slider lives on the block */
+.blk.dialblk {
+  width: 210px;
+  cursor: default
+}
+
+.dial-mood {
+  padding: 4px 8px;
+  border: 1.5px solid var(--ink);
+  font-size: 13px;
+  color: var(--ink-fixed);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline
+}
+
+.dial-mood b {
+  font-size: 16px
+}
+
+.dial-mood.m0 {
+  background: var(--sky)
+}
+
+.dial-mood.m1 {
+  background: var(--mint)
+}
+
+.dial-mood.m2 {
+  background: var(--yel)
+}
+
+.dial-mood.m3 {
+  background: var(--pink);
+  border-color: var(--red)
+}
+
+.dial-slide {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  color: var(--soft)
+}
+
+.dial-q {
+  margin-top: 4px;
+  color: var(--ink);
+  font-style: italic
+}
+
+.dialblk .mbar {
+  grid-template-columns: 58px minmax(0, 1fr) 36px
+}
