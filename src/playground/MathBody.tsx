@@ -1,8 +1,9 @@
-import { createContext, useContext, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
+import { createContext, useContext, useId, useRef, useState } from 'react'
 import type { BlockKind, MathState } from '../data/blocks'
-import { MATH_DEFAULT, round } from './mathflow'
+import { WORDS } from '../lib/math'
 import type { MathVal } from './mathflow'
+import { MATH_DEFAULT, round, softmaxT } from './mathflow'
 import { useMode } from './mode'
 
 /** What maths blocks need from the canvas: live values, a way to change their numbers, and Learn. */
@@ -12,7 +13,39 @@ export interface MathApi {
   /** one learning step from a Surprise meter; returns a reason when nothing can learn */
   learn: (id: string) => string | null
 }
-export const MathContext = createContext<MathApi>({ vals: {}, set: () => {}, learn: () => null })
+export const MathContext = createContext<MathApi>({ vals: {}, set: () => { }, learn: () => null })
+
+/** The creativity dial (temperature) lives on the Creativity dial block itself. */
+export const DialContext = createContext<{ temp: number; setTemp: (t: number) => void }>({ temp: 0.7, setTemp: () => { } })
+
+const MOODS: [number, string, string][] = [
+  [0.3, 'Safe', 'Almost always picks the top word. Good for facts.'],
+  [0.8, 'Balanced', 'Usually the top word, sometimes the next one.'],
+  [1.3, 'Creative', 'Several words get a real chance. Good for ideas.'],
+  [9, 'Wild', 'Unlikely words sneak in. Answers may get strange.'],
+]
+const moodOf = (T: number) => MOODS.find(m => T <= m[0] + 1e-9)!
+
+/** Slider, mood and live chances on the Creativity dial block. */
+export function SamplerBody() {
+  const { temp, setTemp } = useContext(DialContext)
+  const build = useMode() === 'build'
+  const p = softmaxT(WORDS.map(w => w[1]), temp)
+  const order = p.map((x, i) => [x, i] as const).sort((a, b) => b[0] - a[0]).slice(0, 3)
+  const [, mood, say] = moodOf(temp)
+  return <div className="mbody nodrag nowheel">
+    <div className={'dial-mood m' + MOODS.findIndex(m => m[1] === mood)}><b>{mood}</b> {build ? `T = ${temp.toFixed(1)}` : temp.toFixed(1)}</div>
+    <label className="mslide dial-slide"><span>Safe</span>
+      <input type="range" min={0.1} max={2} step={0.1} value={temp} onChange={e => setTemp(+e.target.value)} aria-label={build ? 'Temperature' : 'Creativity'} />
+      <span>Wild</span>
+    </label>
+    <p className="mtip">{build ? 'Logits are divided by T before softmax.' : say}</p>
+    <p className="mtip dial-q">"Temperature makes answers more ___"</p>
+    {order.map(([x, i], k) => <div key={i} className={'mbar' + (k === 0 ? ' win' : '')}>
+      <span>{WORDS[i][0]}</span><span className="mtrack"><i style={{ width: pct(x) }} /></span><b>{pct(x)}</b>
+    </div>)}
+  </div>
+}
 
 const pct = (p: number) => `${Math.round(p * 100)}%`
 
