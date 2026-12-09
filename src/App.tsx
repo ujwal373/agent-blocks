@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react'
+import { Welcome, firstVisit } from './intro/Welcome'
 import { LearnView } from './learn/LearnView'
 import { Playground } from './playground/Playground'
-import { ModeContext } from './playground/mode'
 import type { Mode } from './playground/mode'
+import { ModeContext } from './playground/mode'
 import { useProgress } from './state/progress'
-import { Welcome, firstVisit } from './intro/Welcome'
 
 type View = 'learn' | 'play'
+type Theme = 'light' | 'dark'
+
+/** Light or dark: your saved choice, otherwise your device setting. index.html applies a saved choice before first paint. */
+const THEME_KEY = 'agentblocks-theme-v1'
+function startTheme(): Theme {
+  try { const t = localStorage.getItem(THEME_KEY); if (t === 'light' || t === 'dark') return t } catch { /* storage blocked */ }
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
 
 export default function App() {
   const [view, setView] = useState<View>(location.hash === '#playground' ? 'play' : 'learn')
@@ -15,6 +23,13 @@ export default function App() {
   const [focus, setFocus] = useState<{ lesson: number; nonce: number } | null>(null)
   const { done, toggle } = useProgress()
   const [welcome, setWelcome] = useState(firstVisit)
+  const [theme, setTheme] = useState<Theme>(startTheme)
+  const flipTheme = () => {
+    const t: Theme = theme === 'dark' ? 'light' : 'dark'
+    setTheme(t)
+    try { localStorage.setItem(THEME_KEY, t) } catch { /* storage blocked */ }
+  }
+  useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
 
   useEffect(() => { try { history.replaceState(null, '', view === 'learn' ? '#learn' : '#playground') } catch { /* sandboxed */ } }, [view])
 
@@ -34,6 +49,9 @@ export default function App() {
             <button aria-pressed={view === 'learn'} onClick={() => setView('learn')}>Learn</button>
             <button aria-pressed={view === 'play'} onClick={() => setView('play')}>Playground</button>
           </div>
+          <button className="theme" onClick={flipTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'}>
+            <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span> {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
           <button onClick={() => setWelcome(true)} title="What AgentBlocks is and who built it">About</button>
         </nav>
       </header>
