@@ -137,6 +137,8 @@ export function checkStep(c: Check, nodes: BlockNode[], edges: Edge[], ctx: Miss
     case 'dial': return inRange(ctx.temp, c.minT, c.maxT)
     case 'lab': return ctx.labUsed
     case 'edited': return ctx.edited.has(c.k)
+    case 'fanout': return nodes.some(n => n.data.kind === c.a &&
+      new Set(edges.filter(e => e.source === n.id && nodes.find(x => x.id === e.target)?.data.kind === c.b).map(e => e.target)).size >= c.n)
     case 'math': return ctx.seen.has(mathKey(c)) || nodes.some(n => n.data.kind === c.k && mathPasses(ctx.math[n.id], c.test, c.min, c.max, c.i))
     case 'all': return c.of.every(x => checkStep(x, nodes, edges, ctx))
     case 'any': return c.of.some(x => checkStep(x, nodes, edges, ctx))

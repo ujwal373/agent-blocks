@@ -26,6 +26,8 @@ export type Check =
   | { type: 'lab' }
   /** the learner has changed the numbers on a maths block of kind k */
   | { type: 'edited'; k: BlockKind }
+  /** one block of kind a is wired straight to at least n different blocks of kind b */
+  | { type: 'fanout'; a: BlockKind; b: BlockKind; n: number }
   /** some maths block of kind k has a live value that passes a test (see mathPasses in src/playground/mathflow.ts) */
   | { type: 'math'; k: BlockKind; test: MathTest; min?: number; max?: number; i?: number }
   | { type: 'all'; of: Check[] }
@@ -70,6 +72,7 @@ const link = (a: BlockKind, b: BlockKind): Check => ({ type: 'link', a, b })
 const path = (a: BlockKind, b: BlockKind): Check => ({ type: 'path', a, b })
 const all = (...of: Check[]): Check => ({ type: 'all', of })
 const any = (...of: Check[]): Check => ({ type: 'any', of })
+const run: Check = { type: 'run' }
 
 export const MISSIONS: Mission[] = [
   {
@@ -247,6 +250,127 @@ export const MISSIONS: Mission[] = [
       { say: 'Pass the customer message and give it a word predictor', build: 'Input → Agent, and LLM connected to the agent', check: all(link('input', 'agent'), any(link('llm', 'agent'), link('agent', 'llm'))) },
       { say: 'Let the thinker use the toolbox and see the results', build: 'Agent → Tool → Agent', check: all(link('agent', 'tool'), link('tool', 'agent')) },
       { say: 'Let it reply, then Run and watch the bouncer work', build: 'Agent → Output, then run it', check: all(path('agent', 'output'), { type: 'run' }) },
+    ],
+  },
+  {
+    id: 'team',
+    chapter: 'Agents',
+    title: 'A team with a lead',
+    real: 'Supervisor and worker agents',
+    goal: 'A customer wants a refund and a new delivery date. That is two different jobs. Give a team lead two specialist helpers and let it split the work.',
+    goalBuild: 'Build a supervisor that routes sub tasks to two worker agents, each with its own tools, and merges their results.',
+    lesson: 'Multi agent patterns, roles and boundaries',
+    start: [['input', 24, 216], ['super', 240, 216], ['agent', 480, 96], ['agent', 480, 336], ['tool', 720, 216], ['output', 240, 432]],
+    sim: {
+      input: '"Refund the broken mug and tell me when the rest arrives."',
+      super: 'split: refunds, delivery',
+      agent: 'done my part',
+      tool: 'issue_refund, track_parcel',
+      output: '"Refunded €12. The rest arrives Friday." (illustrative)',
+    },
+    steps: [
+      { say: 'Give the customer message to the Team lead', build: 'Input → Supervisor', check: link('input', 'super'), hint: 'input' },
+      { say: 'Wire the Team lead to both Thinkers: one for refunds, one for delivery', build: 'Supervisor → two worker agents', check: { type: 'fanout', a: 'super', b: 'agent', n: 2 }, hint: 'super' },
+      { say: 'Give the helpers the toolbox', build: 'Worker agent → Tool', check: link('agent', 'tool'), hint: 'agent' },
+      { say: 'Let a helper report back to the Team lead', build: 'Worker agent → Supervisor (results come back)', check: link('agent', 'super'), hint: 'agent' },
+      { say: 'Let the Team lead answer, then Run', build: 'Supervisor → Output, then run it', check: all(link('super', 'output'), run), hint: 'super' },
+    ],
+  },
+  {
+    id: 'approval',
+    chapter: 'Production',
+    title: 'Ask before paying out',
+    real: 'Human in the loop approval',
+    goal: 'Your refund helper can now pay real money. Put a person in the loop so big refunds wait for a yes before the money moves.',
+    goalBuild: 'Interrupt the graph before the write tool: Agent → Human approval → Tool, then resume with the tool result.',
+    lesson: 'LangChain and LangGraph',
+    start: [['input', 24, 120], ['agent', 264, 120], ['llm', 264, 336], ['human', 504, 120], ['tool', 744, 120], ['output', 504, 336]],
+    sim: {
+      input: '"Refund my €450 order please."',
+      agent: 'plan: refund €450',
+      human: 'paused: waiting for a yes',
+      tool: 'issue_refund(€450) after approval',
+      output: '"A colleague approved it. €450 is on its way." (illustrative)',
+    },
+    steps: [
+      { say: 'Pass the customer message to the Thinker and give it a Word predictor', build: 'Input → Agent, and LLM connected to the agent', check: all(link('input', 'agent'), any(link('llm', 'agent'), link('agent', 'llm'))), hint: 'input' },
+      { say: 'Send the Thinker to Ask a person first', build: 'Agent → Human approval', check: link('agent', 'human'), hint: 'agent' },
+      { say: 'Only after a yes does the Toolbox run', build: 'Human approval → Tool', check: link('human', 'tool'), hint: 'human' },
+      { say: 'Send the tool result back to the Thinker', build: 'Tool → Agent', check: link('tool', 'agent'), hint: 'tool' },
+      { say: 'Let it reply, then Run and watch it pause for a person', build: 'Agent → Output, then run it', check: all(link('agent', 'output'), run), hint: 'agent' },
+    ],
+  },
+  {
+    id: 'evals',
+    chapter: 'Production',
+    title: 'Mark the answers before you ship',
+    real: 'Offline evals with an LLM judge',
+    goal: 'You changed the prompt. Is it better or worse? Give the Marker an answer sheet and let it score every answer before real customers see them.',
+    goalBuild: 'Run the pipeline over a golden set and score outputs with an evaluator; gate the release on the pass rate.',
+    lesson: 'AI evals',
+    start: [['input', 24, 120], ['prompt', 240, 120], ['llm', 456, 120], ['output', 672, 120], ['docs', 456, 336], ['judge', 672, 336]],
+    sim: {
+      input: '50 test questions',
+      docs: 'answer sheet: 50 expected answers',
+      llm: '50 answers',
+      output: '50 answers ready',
+      judge: '46 of 50 pass (92%): ship it',
+    },
+    steps: [
+      { say: 'Wire the questions through to the answers', build: 'Input → Prompt template → LLM → Output', check: all(link('input', 'prompt'), link('prompt', 'llm'), link('llm', 'output')), hint: 'input' },
+      { say: 'Tap the glowing Marker to see what it does', build: 'Open the Evaluator block', check: { type: 'open', k: 'judge' }, hint: 'judge' },
+      { say: 'Hand the answers to the Marker too: wire the Word predictor to it', build: 'LLM → Evaluator (every answer is scored)', check: link('llm', 'judge'), hint: 'llm' },
+      { say: 'Give the Marker the answer sheet', build: 'Documents (golden set) → Evaluator', check: link('docs', 'judge'), hint: 'docs' },
+      { say: 'Press Run to get a score', build: 'Run the eval', check: run },
+    ],
+  },
+  {
+    id: 'tracing',
+    chapter: 'Production',
+    title: 'Record every step',
+    real: 'Tracing an LLM app',
+    goal: 'A customer got a wrong answer yesterday and nobody knows why. Add a Flight recorder so every step of every request is written down.',
+    goalBuild: 'Emit spans from the gateway, retrieval and model call to a tracer, with latency, tokens and cost on each.',
+    lesson: 'DevOps, MLOps, LLMOps and tracing',
+    start: [['input', 24, 120], ['gateway', 240, 120], ['retr', 456, 24], ['llm', 456, 216], ['output', 672, 216], ['trace', 672, 432]],
+    sim: {
+      input: '"Why was I told 30 days for refunds?"',
+      gateway: 'span 1: routed, 20 ms',
+      retr: 'span 2: 3 notes, 180 ms',
+      llm: 'span 3: 1,840 tokens, 1.1 s',
+      output: 'answer sent',
+      trace: '3 spans, 1.3 s, €0.003',
+    },
+    steps: [
+      { say: 'Wire the request through the Front desk to the Word predictor and the Answer', build: 'Input → Gateway → LLM → Output', check: all(link('input', 'gateway'), link('gateway', 'llm'), link('llm', 'output')), hint: 'input' },
+      { say: 'Let the Fetcher look things up for the Word predictor', build: 'Retriever → LLM', check: link('retr', 'llm'), hint: 'retr' },
+      { say: 'Record the Word predictor call in the Flight recorder', build: 'LLM → Tracer', check: link('llm', 'trace'), hint: 'llm' },
+      { say: 'Record the Fetcher and the Front desk too', build: 'Retriever → Tracer and Gateway → Tracer', check: all(link('retr', 'trace'), link('gateway', 'trace')), hint: 'trace' },
+      { say: 'Press Run and read the recording', build: 'Run it and check the spans', check: run },
+    ],
+  },
+  {
+    id: 'lora',
+    chapter: 'Changing a model',
+    title: 'Teach it your house style',
+    real: 'Fine tuning with a LoRA adapter',
+    goal: 'Your support replies must sound like your company: short, warm, always with a next step. Prompts keep drifting. Train a small add on from good examples instead.',
+    goalBuild: 'Train a LoRA adapter on example replies, attach it to the frozen base LLM and serve it.',
+    lesson: 'Fine-tuning with LoRA',
+    start: [['docs', 24, 72], ['lora', 264, 72], ['input', 24, 288], ['llm', 504, 288], ['output', 744, 288]],
+    sim: {
+      docs: '800 example replies',
+      input: '"My refund has not arrived."',
+      lora: 'adapter trained: 4 MB, rank 8',
+      llm: 'base model + house style',
+      output: '"Sorry about that! Refund sent. Anything else I can sort?" (illustrative)',
+    },
+    steps: [
+      { say: 'Tap the glowing Add on lesson to see what it does', build: 'Open the LoRA adapter block', check: { type: 'open', k: 'lora' }, hint: 'lora' },
+      { say: 'Train it on your example replies', build: 'Documents (training set) → LoRA adapter', check: link('docs', 'lora'), hint: 'docs' },
+      { say: 'Plug the add on into the Word predictor', build: 'LoRA adapter → LLM (base weights stay frozen)', check: link('lora', 'llm'), hint: 'lora' },
+      { say: 'Wire Your question → Word predictor → Answer', build: 'Input → LLM → Output', check: all(link('input', 'llm'), link('llm', 'output')), hint: 'input' },
+      { say: 'Press Run and hear the house style', build: 'Run it', check: run },
     ],
   },
 ]
