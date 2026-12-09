@@ -84,7 +84,7 @@ const SCENES: Record<string, Omit<Mission, 'id' | 'chapter' | 'lesson'>> = {
     real: 'Transformer inference pipeline',
     goal: 'A language model reads your words, runs them through many layers, and picks the next word one at a time. This scene lays out that journey from question to answer.',
     goalBuild: 'Prompt → tokenise → stacked transformer blocks (attention + MLP) → logits → sampling, repeated per token.',
-    start: [['input', 24, 120], ['prompt', 240, 120], ['llm', 456, 120], ['sampler', 672, 120], ['output', 672, 312]],
+    start: [['input', 24, 120], ['prompt', 240, 120], ['llm', 456, 120], ['sampler', 672, 120], ['output', 672, 432]],
     steps: [
       { say: 'Tap the glowing Word predictor: the stack of layers lives here', build: 'Open the LLM block', check: open('llm'), hint: 'llm' },
       { say: 'Wire Your question → Recipe card → Word predictor', build: 'Wire Input → Prompt template → LLM', check: all(link('input', 'prompt'), link('prompt', 'llm')), hint: 'input' },
@@ -125,7 +125,7 @@ const SCENES: Record<string, Omit<Mission, 'id' | 'chapter' | 'lesson'>> = {
     real: 'Temperature tuning',
     goal: 'The same model can sound careful or playful. Turn the dial low for facts and high for ideas, and run it both ways.',
     goalBuild: 'Insert a temperature sampler after the LLM and compare outputs at low and high T. Same logits, different softmax sharpness.',
-    start: [['input', 24, 120], ['llm', 240, 120], ['sampler', 456, 120], ['output', 672, 120]],
+    start: [['input', 24, 120], ['llm', 240, 120], ['sampler', 456, 120], ['output', 720, 120]],
     pairs: [['input', 'llm']],
     steps: [
       { say: 'Wire Word predictor → Creativity dial → Answer', build: 'Wire LLM → Sampler → Output', check: all(link('llm', 'sampler'), link('sampler', 'output')), hint: 'sampler' },
