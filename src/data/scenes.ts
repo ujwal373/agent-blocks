@@ -1,9 +1,9 @@
-import { BLOCKS } from './blocks'
-import type { BlockKind } from './blocks'
-import { LESSONS } from './lessons'
-import { MISSIONS } from './missions'
-import type { Check, Mission, MissionStep } from './missions'
 import type { MathTest } from '../playground/mathflow'
+import type { BlockKind } from './blocks'
+import { BLOCKS } from './blocks'
+import { LESSONS } from './lessons'
+import type { Check, Mission, MissionStep } from './missions'
+import { MISSIONS } from './missions'
 
 /**
  * Lesson scenes: what the canvas shows when you press "Try it on the canvas".
@@ -15,7 +15,6 @@ import type { MathTest } from '../playground/mathflow'
 const link = (a: BlockKind, b: BlockKind): Check => ({ type: 'link', a, b })
 const open = (k?: BlockKind): Check => ({ type: 'open', k })
 const run: Check = { type: 'run' }
-const lab: Check = { type: 'lab' }
 const all = (...of: Check[]): Check => ({ type: 'all', of })
 const edited = (k: BlockKind): Check => ({ type: 'edited', k })
 const math = (k: BlockKind, test: MathTest, o: { min?: number; max?: number; i?: number } = {}): Check => ({ type: 'math', k, test, ...o })
@@ -103,7 +102,6 @@ const SCENES: Record<string, Omit<Mission, 'id' | 'chapter' | 'lesson'>> = {
     sim: { input: '7 tokens: How| does| temper|ature| work|?', llm: 'read 7 tokens' },
     steps: [
       { say: 'Tap the glowing Your question block', build: 'Open the Input block and note its token count', check: open('input'), hint: 'input' },
-      { say: 'Type something in the lab under the block page and watch it split into pieces', build: 'Use the lab: compare words and tokens', check: lab },
       { say: 'Wire Your question → Word predictor → Answer', build: 'Wire Input → LLM → Output', check: all(link('input', 'llm'), link('llm', 'output')), hint: 'llm' },
       { say: 'Press Run and see how many tokens were read', build: 'Run it', check: run },
     ],
@@ -118,7 +116,6 @@ const SCENES: Record<string, Omit<Mission, 'id' | 'chapter' | 'lesson'>> = {
     sim: { llm: '"it" looks at "cat" (0.71)' },
     steps: [
       { say: 'Tap the glowing Word predictor: attention happens inside it', build: 'Open the LLM block and read the attention formula', check: open('llm'), hint: 'llm' },
-      { say: 'Tap a word in the lab under the block page to see what it pays attention to', build: 'Use the lab: inspect the attention weights for a token', check: lab },
       { say: 'Wire Your question → Word predictor → Answer', build: 'Wire Input → LLM → Output', check: all(link('input', 'llm'), link('llm', 'output')), hint: 'input' },
       { say: 'Press Run', build: 'Run it', check: run },
     ],
@@ -146,7 +143,6 @@ const SCENES: Record<string, Omit<Mission, 'id' | 'chapter' | 'lesson'>> = {
     sim: { docs: '3,800 tokens of notes', prompt: '4,100 of 8,000 tokens used', output: '"Found it: the key fact was near the start." (illustrative)' },
     steps: [
       { say: 'Tap the glowing Recipe card: this is where everything gets packed in', build: 'Open the Prompt template', check: open('prompt'), hint: 'prompt' },
-      { say: 'Move the key fact in the lab under the block page and watch when it gets missed', build: 'Use the lab: compare recall at the start, middle and end', check: lab },
       { say: 'Wire Your notes and Your question into the Recipe card', build: 'Wire Documents → Prompt and Input → Prompt', check: all(link('docs', 'prompt'), link('input', 'prompt')), hint: 'docs' },
       { say: 'Wire Recipe card → Word predictor → Answer, then Run', build: 'Wire Prompt → LLM → Output and run it', check: all(link('prompt', 'llm'), link('llm', 'output'), run), hint: 'llm' },
     ],
