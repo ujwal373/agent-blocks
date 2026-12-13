@@ -92,6 +92,7 @@ export function Coach({ guide, g, ok, done, lessonCount, onRun, onRestart, onLes
             </>}
             {guide.t === 'mission' && guide.i < MISSIONS.length - 1 && <button className="go" onClick={() => onGuide({ t: 'mission', i: guide.i + 1 })}>Next mission →</button>}
             {guide.t === 'mission' && guide.i === MISSIONS.length - 1 && <button className="go" onClick={() => onGuide({ t: 'free' })}>Build freely →</button>}
+            {!(guide.t === 'mission' && guide.i === MISSIONS.length - 1) && <button title="Leave this guide and build your own canvas" onClick={() => onGuide({ t: 'free' })}>Build freely</button>}
           </div>
         </div>}
 
@@ -111,7 +112,7 @@ export function Coach({ guide, g, ok, done, lessonCount, onRun, onRestart, onLes
           <button onClick={onRestart}>Start again</button>
           {guide.t === 'mission' && g.lesson && <button onClick={() => onLesson(-1)}>Open the lesson</button>}{/* -1: the mission's own lesson */}
           {guide.t === 'scene' && !complete && <button onClick={() => onLesson(guide.lesson)}>Read the lesson</button>}
-          <button title="Leave this guide and build your own canvas" onClick={() => onGuide({ t: 'free' })}>Build freely</button>
+          {!complete && <button title="Leave this guide and build your own canvas" onClick={() => onGuide({ t: 'free' })}>Build freely</button>}
         </div>
         {guide.t === 'mission' && <div className="row coach-nav">
           <button disabled={guide.i === 0} onClick={() => onGuide({ t: 'mission', i: guide.i - 1 })} aria-label="Previous mission">‹</button>
