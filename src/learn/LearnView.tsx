@@ -9,8 +9,8 @@ interface Props {
   done: Set<string>
   toggleDone: (id: string) => void
   onTry: (i: number) => void
-  /** the learner did what the lesson asks: tick it off */
-  onLessonDone: (i: number) => void
+  /** the learner did what the lesson asks: tick it off (quietly when they simply moved on) */
+  onLessonDone: (i: number, quiet?: boolean) => void
 }
 
 /** How many touches on a lab count as really playing with it. */
@@ -29,6 +29,8 @@ export function LearnView({ cur, setCur, done, toggleDone, onTry, onLessonDone }
     setTouch({ lesson: cur, n: next })
     if (next === PLAYED && !scene) onLessonDone(cur)
   }
+  // Going on to the next lesson means this one was read: tick it off.
+  const goNext = () => { onLessonDone(cur, true); setCur(cur + 1) }
   const steps: [string, boolean][] = [['Read', played || isDone], ['Play with the lab', played || isDone], ...(scene ? [['Practise on the canvas', isDone] as [string, boolean]] : [])]
   const chapters = [...new Set(LESSONS.map(l => l.c))]
   return (
@@ -73,13 +75,13 @@ export function LearnView({ cur, setCur, done, toggleDone, onTry, onLessonDone }
         </div>}
         {isDone && <div className="nextstep ok">
           <p><b>Lesson done.</b> {cur < LESSONS.length - 1 ? `Up next: ${LESSONS[cur + 1].t}.` : 'That was the last lesson. Well done!'}</p>
-          {cur < LESSONS.length - 1 && <button className="go" onClick={() => setCur(cur + 1)}>Next lesson →</button>}
+          {cur < LESSONS.length - 1 && <button className="go" onClick={goNext}>Next lesson →</button>}
         </div>}
         <div className="warn"><b>What breaks:</b> {x.b}</div>
         <div className="navrow">
           <div>
             <button disabled={cur === 0} onClick={() => setCur(cur - 1)}>← Back</button>
-            <button disabled={cur === LESSONS.length - 1} onClick={() => setCur(cur + 1)}>Next →</button>
+            <button disabled={cur === LESSONS.length - 1} onClick={goNext}>Next →</button>
           </div>
           <div>
             <button onClick={() => toggleDone(x.t)}>{done.has(x.t) ? '✓ Done' : 'Mark as done'}</button>

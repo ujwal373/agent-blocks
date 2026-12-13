@@ -6,10 +6,10 @@ import {
   addEdge, useEdgesState, useNodesState, useReactFlow,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, KeyboardEvent as ReactKeyEvent } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BlockKind, MathState } from '../data/blocks'
-import { BLOCKS, GROUP_COLOUR, PALETTE, isMath } from '../data/blocks'
+import { BLOCKS, isMath } from '../data/blocks'
 import { LESSONS } from '../data/lessons'
 import type { Mission } from '../data/missions'
 import { MISSIONS } from '../data/missions'
@@ -27,6 +27,7 @@ import { DialContext, MathContext } from './MathBody'
 import { evaluate, learnStep, summary } from './mathflow'
 import type { Mode } from './mode'
 import { Notebook } from './Notebook'
+import { Pencil } from './Pencil'
 import { LONG_LINK, copyText, makeShareLink, readShareLink } from './share'
 import { MINE_KEY, downloadCanvas, loadCanvas, readCanvasFile, saveCanvas } from './storage'
 
@@ -300,19 +301,24 @@ function Inner({ visible, shared, focus, onLesson, onLessonDone, mode, setMode }
     if (j >= 0) onLesson(j)
   }
 
+  // Arrow keys move between the Explore and Build tabs, as in any tab list.
+  const tabKeys = (e: ReactKeyEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    const next: Mode = mode === 'explore' ? 'build' : 'explore'
+    setMode(next)
+    const other = (e.currentTarget.parentElement?.querySelectorAll('button') ?? [])[next === 'explore' ? 0 : 1] as HTMLButtonElement | undefined
+    other?.focus()
+  }
+
   return (
     <>
-      {/* Canvas toolbar: three clearly separate zones, Build, Run and File. */}
+      {/* Canvas toolbar: Edit and File on the left, Run (the main action) on the right. */}
       <div className="ptool" role="toolbar" aria-label="Canvas tools">
         <div className="zone editz" role="group" aria-label="Edit">
           <span className="zone-label">Edit</span>
           <button onClick={undo} disabled={!history.length} title="Undo (Ctrl+Z)">↶ Undo</button>
           <button onClick={reset} title="Load the example RAG bot">Example</button>
           <button onClick={clear} title="Remove every block">Clear</button>
-        </div>
-        <div className="zone runz" role="group" aria-label="Run">
-          <span className="zone-label">Run</span>
-          <button className="run big" onClick={run}>▶ Run</button>
         </div>
         <div className="zone filez" role="group" aria-label="File">
           <span className="zone-label">File</span>
@@ -329,21 +335,13 @@ function Inner({ visible, shared, focus, onLesson, onLessonDone, mode, setMode }
             </div>
           </details>
         </div>
+        <div className="zone runz" role="group" aria-label="Run">
+          <span className="zone-label">Run</span>
+          <button className="run big" onClick={run}>▶ Run</button>
+        </div>
       </div>
       <main className="wrap">
-        <aside className="pal">
-          <h2>Pencil case</h2>
-          {PALETTE.map(([grp, ks]) => (
-            <div key={grp} style={{ display: 'contents' }}>
-              <div className="group">{grp}</div>
-              {ks.map(k => (
-                <button key={k} className="pb" onClick={() => addBlock(k)}>
-                  <i style={{ background: GROUP_COLOUR[BLOCKS[k].g] }} />{mode === 'build' ? BLOCKS[k].real : BLOCKS[k].name}
-                </button>
-              ))}
-            </div>
-          ))}
-        </aside>
+        <Pencil mode={mode} onAdd={addBlock} />
         <section className="board" aria-label="Canvas">
           <DialContext.Provider value={{ temp, setTemp }}>
             <MathContext.Provider value={mathApi}>
@@ -366,9 +364,9 @@ function Inner({ visible, shared, focus, onLesson, onLessonDone, mode, setMode }
         <div className="side">
           <div className="modebar">
             <span>Explain it as</span>
-            <div className="seg" role="group" aria-label="Explanation depth">
-              <button aria-pressed={mode === 'explore'} onClick={() => setMode('explore')} title="Friendly names and plain words">Explore</button>
-              <button aria-pressed={mode === 'build'} onClick={() => setMode('build')} title="Real names, formulas and settings">Build</button>
+            <div className="tabs" role="tablist" aria-label="Explanation depth">
+              <button role="tab" aria-selected={mode === 'explore'} tabIndex={mode === 'explore' ? 0 : -1} onClick={() => setMode('explore')} onKeyDown={tabKeys} title="Friendly names and plain words">Explore</button>
+              <button role="tab" aria-selected={mode === 'build'} tabIndex={mode === 'build' ? 0 : -1} onClick={() => setMode('build')} onKeyDown={tabKeys} title="Real names, formulas and settings">Build</button>
             </div>
           </div>
           <Coach

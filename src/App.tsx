@@ -36,13 +36,23 @@ export default function App() {
    * The learner finished what a lesson asks (its lab, or its canvas practice): tick it off and celebrate.
    * Finishing the last open lesson of a chapter gets the big celebration.
    */
-  const finishLesson = (i: number) => {
+  const finishLesson = (i: number, quiet = false) => {
     const l = LESSONS[i]
     if (!l || done.has(l.t)) return
     complete(l.t)
     const chapterDone = LESSONS.every(x => x.c !== l.c || x.t === l.t || done.has(x.t))
+    // Moving on with Next ticks a lesson quietly; only a finished chapter gets the confetti then.
+    if (quiet && !chapterDone) return
     setParty({ text: chapterDone ? `Chapter complete: ${l.c}!` : `Lesson done: ${l.t}`, big: chapterDone, n: Date.now() })
   }
+
+  // Ticking "Mark as done" by hand celebrates too; un-ticking just un-ticks.
+  const markByHand = (id: string) => {
+    const i = LESSONS.findIndex(l => l.t === id)
+    if (done.has(id) || i < 0) toggle(id)
+    else finishLesson(i)
+  }
+
   // The homepage now introduces AgentBlocks, so the About card only opens when asked.
   const [welcome, setWelcome] = useState(false)
   const [theme, setTheme] = useState<Theme>(startTheme)
@@ -82,7 +92,7 @@ export default function App() {
       </header>
       {view === 'home' && <Home done={done} onLesson={openLesson} onPlay={() => setView('play')} />}
       {/* Both views stay mounted so the canvas keeps its blocks while you read a lesson. */}
-      <div hidden={view !== 'learn'}><LearnView cur={cur} setCur={setCur} done={done} toggleDone={toggle} onTry={tryLesson} onLessonDone={finishLesson} /></div>
+      <div hidden={view !== 'learn'}><LearnView cur={cur} setCur={setCur} done={done} toggleDone={markByHand} onTry={tryLesson} onLessonDone={finishLesson} /></div>
       <div hidden={view !== 'play'}><Playground visible={view === 'play'} shared={shared} focus={focus} onLessonDone={finishLesson} onLesson={openLesson} mode={mode} setMode={setMode} /></div>
       <Celebrate party={party} onDone={() => setParty(null)} />
       <Welcome open={welcome} onClose={() => setWelcome(false)} onLearn={() => setView('learn')} onPlay={() => setView('play')} />

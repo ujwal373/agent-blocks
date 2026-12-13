@@ -73,10 +73,15 @@ button:disabled {
 }
 
 .run {
-  background: var(--red);
-  color: #fff;
-  border-color: var(--red);
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
   font-weight: 700
+}
+
+.run:hover {
+  background: var(--mint);
+  color: var(--ink-fixed)
 }
 
 .go {
@@ -1884,12 +1889,11 @@ pre.live {
 }
 
 .zone.runz {
-  border-color: var(--red);
-  margin: 0 auto
+  margin-left: auto
 }
 
 .zone.runz .zone-label {
-  background: var(--pink)
+  background: var(--sky)
 }
 
 .zone.filez .zone-label {
@@ -1976,12 +1980,6 @@ pre.live {
   flex: none;
   font-size: 14px;
   font-weight: 700
-}
-
-.modebar .seg button {
-  min-height: 38px;
-  min-width: 80px;
-  padding: 4px 10px
 }
 
 @media (max-width: 700px) {
@@ -3236,6 +3234,93 @@ table.evals td.own {
   }
 
   .party-toast {
+    animation: none
+  }
+}
+
+/* Explain it as: Explore | Build, shown as tabs (they switch the view, they do not act) */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--ink)
+}
+
+.tabs button {
+  min-height: 38px;
+  min-width: 80px;
+  padding: 4px 12px;
+  border: 2px solid transparent;
+  border-bottom: 0;
+  margin-bottom: -2px;
+  background: transparent;
+  color: var(--soft);
+  font-weight: 700
+}
+
+.tabs button:hover {
+  transform: none;
+  box-shadow: none;
+  color: var(--ink)
+}
+
+.tabs button[aria-selected=true] {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: inset 0 4px 0 var(--yel)
+}
+
+/* Pencil case hover card: what a block does on the canvas */
+.pb-tip {
+  position: fixed;
+  z-index: 60;
+  width: 280px;
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-size: 14px;
+  pointer-events: none;
+  animation: tip-in .15s ease-out
+}
+
+.pb-tip b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px
+}
+
+.pb-tip b i {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1.5px solid var(--ink)
+}
+
+.pb-tip p {
+  margin: 0;
+  line-height: 1.4
+}
+
+.pb-real,
+.pb-how {
+  font-size: 12px;
+  color: var(--soft)
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px)
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-tip {
     animation: none
   }
 }
