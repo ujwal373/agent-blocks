@@ -34,20 +34,15 @@ export function Coach({ guide, g, ok, done, lessonCount, onRun, onRestart, onLes
   const build = useMode() === 'build'
   const [open, setOpen] = useState(true)
 
-  const switcher = (
-    <div className="coach-switch" role="group" aria-label="Choose a guide">
-      <button aria-pressed={guide.t === 'mission'} onClick={() => onGuide({ t: 'mission', i: guide.t === 'mission' ? guide.i : firstOpen(done) })}>Missions</button>
-      <button aria-pressed={guide.t === 'free'} onClick={() => onGuide({ t: 'free' })}>Free build</button>
-      <button aria-pressed={guide.t === 'tour'} onClick={() => onGuide({ t: 'tour' })}>Tour</button>
-    </div>
-  )
-
   if (!g) return (
     <section className="coach" aria-label="Coach">
       <p className="coach-kicker">Free build</p>
       <h2>Build anything you like</h2>
-      <p>Pick blocks from the pencil case on the left and wire them together. Want a guide? Open a lesson and press Try it on the canvas, or choose Missions below.</p>
-      {switcher}
+      <p>Pick blocks from the pencil case on the left and wire them together. Want a guide? Open a lesson and press Try it on the canvas, or start one below.</p>
+      <div className="row">
+        <button onClick={() => onGuide({ t: 'mission', i: firstOpen(done) })}>Start a mission</button>
+        <button onClick={() => onGuide({ t: 'tour' })}>Take the tour</button>
+      </div>
     </section>
   )
 
@@ -85,14 +80,19 @@ export function Coach({ guide, g, ok, done, lessonCount, onRun, onRestart, onLes
         <p className="sr-only" aria-live="polite">{complete ? 'All steps done.' : `Step ${cur + 1}: ${build ? g.steps[cur].build : g.steps[cur].say}`}</p>
 
         {complete && <div className="coach-done">
-          <p><b>Nice work, you've got it.</b> {guide.t === 'scene' ? 'Read the next lesson, then try it here too.' : guide.t === 'tour' ? 'That is the whole canvas: blocks, wires and Run.' : guide.t === 'mission' && guide.i < MISSIONS.length - 1 ? 'The next mission is open.' : 'Every mission complete.'}</p>
+          <p><b>Nice work, you've got it.</b> {guide.t === 'scene' ? 'Read the next lesson, then try it here too.' : guide.t === 'tour' ? 'That is the whole canvas: blocks, wires and Run.' : guide.t === 'mission' && guide.i < MISSIONS.length - 1 ? 'The next mission is open.' : 'Every mission complete. Now try your own design.'}</p>
           <div className="row">
             {guide.t === 'scene' && <>
               <button onClick={() => onLesson(guide.lesson)}>← Back to the lesson</button>
               {guide.lesson < lessonCount - 1 && <button className="go" onClick={() => onLesson(guide.lesson + 1)}>Next lesson →</button>}
             </>}
-            {guide.t === 'tour' && <button className="go" onClick={() => onLesson(0)}>Start lesson 1 →</button>}
+            {guide.t === 'tour' && <>
+              <button className="go" onClick={() => onLesson(0)}>Start lesson 1 →</button>
+              <button onClick={() => onGuide({ t: 'mission', i: firstOpen(done) })}>Try a mission</button>
+            </>}
             {guide.t === 'mission' && guide.i < MISSIONS.length - 1 && <button className="go" onClick={() => onGuide({ t: 'mission', i: guide.i + 1 })}>Next mission →</button>}
+            {guide.t === 'mission' && guide.i === MISSIONS.length - 1 && <button className="go" onClick={() => onGuide({ t: 'free' })}>Build freely →</button>}
+            {!(guide.t === 'mission' && guide.i === MISSIONS.length - 1) && <button title="Leave this guide and build your own canvas" onClick={() => onGuide({ t: 'free' })}>Build freely</button>}
           </div>
         </div>}
 
@@ -112,6 +112,7 @@ export function Coach({ guide, g, ok, done, lessonCount, onRun, onRestart, onLes
           <button onClick={onRestart}>Start again</button>
           {guide.t === 'mission' && g.lesson && <button onClick={() => onLesson(-1)}>Open the lesson</button>}{/* -1: the mission's own lesson */}
           {guide.t === 'scene' && !complete && <button onClick={() => onLesson(guide.lesson)}>Read the lesson</button>}
+          {!complete && <button title="Leave this guide and build your own canvas" onClick={() => onGuide({ t: 'free' })}>Build freely</button>}
         </div>
         {guide.t === 'mission' && <div className="row coach-nav">
           <button disabled={guide.i === 0} onClick={() => onGuide({ t: 'mission', i: guide.i - 1 })} aria-label="Previous mission">‹</button>
@@ -120,7 +121,6 @@ export function Coach({ guide, g, ok, done, lessonCount, onRun, onRestart, onLes
         </div>}
         {nextLocked && <p className="hint">Finish this mission to unlock the next one.</p>}
       </>}
-      {switcher}
     </section>
   )
 }
