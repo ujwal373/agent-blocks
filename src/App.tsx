@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
+import { LESSONS } from './data/lessons'
 import { Home } from './intro/Home'
 import { Welcome } from './intro/Welcome'
+import type { Party } from './learn/Celebrate'
+import { Celebrate } from './learn/Celebrate'
 import { LearnView } from './learn/LearnView'
 import { Playground } from './playground/Playground'
 import type { Mode } from './playground/mode'
@@ -26,7 +29,20 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('explore')
   const [cur, setCur] = useState(0)
   const [focus, setFocus] = useState<{ lesson: number; nonce: number } | null>(null)
-  const { done, toggle } = useProgress()
+  const { done, toggle, complete } = useProgress()
+  const [party, setParty] = useState<Party | null>(null)
+
+  /**
+   * The learner finished what a lesson asks (its lab, or its canvas practice): tick it off and celebrate.
+   * Finishing the last open lesson of a chapter gets the big celebration.
+   */
+  const finishLesson = (i: number) => {
+    const l = LESSONS[i]
+    if (!l || done.has(l.t)) return
+    complete(l.t)
+    const chapterDone = LESSONS.every(x => x.c !== l.c || x.t === l.t || done.has(x.t))
+    setParty({ text: chapterDone ? `Chapter complete: ${l.c}!` : `Lesson done: ${l.t}`, big: chapterDone, n: Date.now() })
+  }
   // The homepage now introduces AgentBlocks, so the About card only opens when asked.
   const [welcome, setWelcome] = useState(false)
   const [theme, setTheme] = useState<Theme>(startTheme)
@@ -66,8 +82,9 @@ export default function App() {
       </header>
       {view === 'home' && <Home done={done} onLesson={openLesson} onPlay={() => setView('play')} />}
       {/* Both views stay mounted so the canvas keeps its blocks while you read a lesson. */}
-      <div hidden={view !== 'learn'}><LearnView cur={cur} setCur={setCur} done={done} toggleDone={toggle} onTry={tryLesson} /></div>
-      <div hidden={view !== 'play'}><Playground visible={view === 'play'} shared={shared} focus={focus} onLesson={openLesson} mode={mode} setMode={setMode} /></div>
+      <div hidden={view !== 'learn'}><LearnView cur={cur} setCur={setCur} done={done} toggleDone={toggle} onTry={tryLesson} onLessonDone={finishLesson} /></div>
+      <div hidden={view !== 'play'}><Playground visible={view === 'play'} shared={shared} focus={focus} onLessonDone={finishLesson} onLesson={openLesson} mode={mode} setMode={setMode} /></div>
+      <Celebrate party={party} onDone={() => setParty(null)} />
       <Welcome open={welcome} onClose={() => setWelcome(false)} onLearn={() => setView('learn')} onPlay={() => setView('play')} />
     </ModeContext.Provider>
   )

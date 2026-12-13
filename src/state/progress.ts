@@ -13,5 +13,7 @@ export function useProgress() {
   const toggle = (id: string) => setDone(prev => {
     const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n
   })
-  return { done, toggle }
+  /** Mark a lesson done without ever un-marking it (used when the learner finishes the practice). */
+  const complete = (id: string) => setDone(prev => prev.has(id) ? prev : new Set(prev).add(id))
+  return { done, toggle, complete }
 }

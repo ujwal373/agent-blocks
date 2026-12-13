@@ -61,6 +61,8 @@ interface Props {
   /** set by "Try it on the canvas": open that lesson's scene */
   focus: { lesson: number; nonce: number } | null
   onLesson: (i: number) => void
+  /** the learner finished a lesson's practice: tick the lesson off */
+  onLessonDone: (i: number) => void
   mode: Mode
   setMode: (m: Mode) => void
 }
@@ -68,7 +70,7 @@ interface Props {
 /** How many steps Undo can go back. */
 const UNDO_LIMIT = 30
 
-function Inner({ visible, shared, focus, onLesson, mode, setMode }: Props) {
+function Inner({ visible, shared, focus, onLesson, onLessonDone, mode, setMode }: Props) {
   const { done, finish } = useMissionProgress()
   const [guide, setGuideState] = useState<Guide>(() => loadGuide(done))
   const g = useMemo(() => guideOf(guide), [guide])
@@ -285,6 +287,9 @@ function Inner({ visible, shared, focus, onLesson, mode, setMode }: Props) {
   useEffect(() => {
     if (!complete) return
     if (guide.t === 'mission') finish(MISSIONS[guide.i].id)
+    // Finishing a lesson's canvas practice (its scene, or the mission that teaches it) completes the lesson.
+    const lesson = guide.t === 'scene' ? guide.lesson : guide.t === 'mission' ? LESSONS.findIndex(l => l.t === MISSIONS[guide.i].lesson) : -1
+    if (lesson >= 0) onLessonDone(lesson)
   }, [complete]) // eslint-disable-line react-hooks/exhaustive-deps
   const cur = ok.findIndex(x => !x)
   const hint = g && cur >= 0 ? g.steps[cur].hint ?? null : null

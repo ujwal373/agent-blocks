@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { CHAPTERS, LESSONS } from '../data/lessons'
 import { hasScene } from '../data/scenes'
 import { Lab, LAB_TITLES } from './labs/Labs'
@@ -9,10 +9,27 @@ interface Props {
   done: Set<string>
   toggleDone: (id: string) => void
   onTry: (i: number) => void
+  /** the learner did what the lesson asks: tick it off */
+  onLessonDone: (i: number) => void
 }
 
-export function LearnView({ cur, setCur, done, toggleDone, onTry }: Props) {
+/** How many touches on a lab count as really playing with it. */
+const PLAYED = 3
+
+export function LearnView({ cur, setCur, done, toggleDone, onTry, onLessonDone }: Props) {
   const x = LESSONS[cur]
+  // Touches on this lesson's lab. Lessons with canvas practice finish on the canvas; the rest finish here.
+  const [touch, setTouch] = useState<{ lesson: number; n: number }>({ lesson: -1, n: 0 })
+  const n = touch.lesson === cur ? touch.n : 0
+  const played = n >= PLAYED
+  const scene = hasScene(cur)
+  const isDone = done.has(x.t)
+  const onPlay = () => {
+    const next = n + 1
+    setTouch({ lesson: cur, n: next })
+    if (next === PLAYED && !scene) onLessonDone(cur)
+  }
+  const steps: [string, boolean][] = [['Read', played || isDone], ['Play with the lab', played || isDone], ...(scene ? [['Practise on the canvas', isDone] as [string, boolean]] : [])]
   const chapters = [...new Set(LESSONS.map(l => l.c))]
   return (
     <section className="learn">
@@ -37,13 +54,27 @@ export function LearnView({ cur, setCur, done, toggleDone, onTry }: Props) {
       <article className="lesson" key={cur}>
         <span className="crumb">{x.c}, lesson {cur + 1} of {LESSONS.length}</span>
         <h2>{x.t}</h2>
+        {x.d && <ol className="lsteps" aria-label="Your steps in this lesson">
+          {steps.map(([t, ok], i) => <li key={t} className={ok ? 'ok' : ''}><b aria-hidden="true">{ok ? '✓' : i + 1}</b>{t}{ok && <span className="sr-only"> (done)</span>}</li>)}
+        </ol>}
         <div className="two">
           <div className="box"><h4 style={{ background: 'var(--yel)' }}>In plain words</h4><p>{x.p}</p></div>
           <div className="box"><h4 style={{ background: 'var(--sky)' }}>Under the hood</h4><p>{x.h}</p></div>
         </div>
         {x.f && <><p className="label">The formula</p><pre>{x.f}</pre></>}
         {x.code && <><p className="label">In code</p><pre>{x.code}</pre></>}
-        {x.d && <div className="lab"><h4>{LAB_TITLES[x.d]}</h4><Lab id={x.d} /></div>}
+        {x.d && <div className="lab" onPointerDownCapture={onPlay} onInputCapture={onPlay} onKeyDownCapture={e => { if (e.key !== 'Tab') onPlay() }}>
+          <h4>{LAB_TITLES[x.d]}</h4><Lab id={x.d} />
+        </div>}
+        {/* The natural next step appears once the learner has played with the lab. */}
+        {played && !isDone && scene && <div className="nextstep">
+          <p><b>Nice, you've got the idea.</b> Now practise it on the canvas. Finish the steps there and this lesson ticks itself off.</p>
+          <button className="go" onClick={() => onTry(cur)}>Practise on the canvas →</button>
+        </div>}
+        {isDone && <div className="nextstep ok">
+          <p><b>Lesson done.</b> {cur < LESSONS.length - 1 ? `Up next: ${LESSONS[cur + 1].t}.` : 'That was the last lesson. Well done!'}</p>
+          {cur < LESSONS.length - 1 && <button className="go" onClick={() => setCur(cur + 1)}>Next lesson →</button>}
+        </div>}
         <div className="warn"><b>What breaks:</b> {x.b}</div>
         <div className="navrow">
           <div>
@@ -52,7 +83,7 @@ export function LearnView({ cur, setCur, done, toggleDone, onTry }: Props) {
           </div>
           <div>
             <button onClick={() => toggleDone(x.t)}>{done.has(x.t) ? '✓ Done' : 'Mark as done'}</button>
-            {hasScene(cur) && <button className="go" onClick={() => onTry(cur)}>Try it on the canvas</button>}
+            {scene && <button className="go" onClick={() => onTry(cur)}>Try it on the canvas</button>}
           </div>
         </div>
       </article>
