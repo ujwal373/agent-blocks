@@ -3324,3 +3324,52 @@ table.evals td.own {
     animation: none
   }
 }
+
+/* Remove button on every canvas block */
+.blk .blk-x {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-fixed);
+  font-size: 13px;
+  line-height: 1;
+  opacity: .55
+}
+
+.blk .blk-x:hover,
+.blk .blk-x:focus-visible {
+  opacity: 1;
+  transform: none;
+  box-shadow: none;
+  background: var(--paper);
+  color: var(--red)
+}
+
+.blk .tag {
+  padding-right: 28px
+}
+
+/* Vector lab: the similarity number turns red when the arrows point far apart */
+.sim b {
+  transition: color .2s
+}
+
+.sim.near b {
+  color: var(--ink)
+}
+
+.sim.mid b {
+  color: var(--soft)
+}
+
+.sim.far b {
+  color: var(--red)
+}

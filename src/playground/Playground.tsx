@@ -20,7 +20,7 @@ import { BlockNode } from './BlockNode'
 import type { Guide } from './Coach'
 import { Coach, firstOpen, unlocked } from './Coach'
 import type { BlockNode as BN } from './graph'
-import { buildGraph, checkStep, exampleGraph, levels, makeNode, mathChecks, mathKey } from './graph'
+import { buildGraph, canRun, checkStep, exampleGraph, levels, makeNode, mathChecks, mathKey } from './graph'
 import { HintContext } from './hint'
 import type { MathApi } from './MathBody'
 import { DialContext, MathContext } from './MathBody'
@@ -135,6 +135,9 @@ function Inner({ visible, shared, focus, onLesson, onLessonDone, mode, setMode }
   }
 
   const selected = nodes.find(n => n.selected) ?? null
+  // Several blocks can be picked at once (Shift + drag a box, or Ctrl/Cmd + click) and removed together.
+  const picked = nodes.filter(n => n.selected)
+  const removePicked = () => { if (running.current) return; flow.deleteElements({ nodes: picked.map(n => ({ id: n.id })) }) }
   const select = (id: string | null) => setNodes(ns => ns.map(n => ({ ...n, selected: n.id === id })))
 
   // Remember every block kind the learner opens, for "tap the ... block" steps.
@@ -247,9 +250,20 @@ function Inner({ visible, shared, focus, onLesson, onLessonDone, mode, setMode }
 
   const run = async () => {
     if (running.current) return
+    // Nothing flows until the blocks are wired through to the Answer.
+    if (!canRun(nodes, edges)) {
+      setMsg({
+        err: true, text: mode === 'build'
+          ? 'Nothing to run yet: wire a path from Input (or Documents) to Output.'
+          : 'Nothing to run yet: wire Your question (or Your notes) through to Answer, then press Run.'
+      })
+      return
+    }
     running.current = true
     setNodes(ns => ns.map(n => ({ ...n, data: { ...n.data, out: '', lit: false } })))
-    const L = levels(nodes, edges)
+    // Blocks left on their own, with no wires, stay quiet.
+    const wired = new Set(edges.flatMap(e => [e.source, e.target]))
+    const L = levels(nodes.filter(n => wired.has(n.id)), edges)
     const max = Math.max(0, ...Object.values(L))
     const word = sampleWord(temp) // one pick per run, so the dial and the answer agree
     const sim = g?.sim ?? {}
@@ -317,7 +331,9 @@ function Inner({ visible, shared, focus, onLesson, onLessonDone, mode, setMode }
         <div className="zone editz" role="group" aria-label="Edit">
           <span className="zone-label">Edit</span>
           <button onClick={undo} disabled={!history.length} title="Undo (Ctrl+Z)">↶ Undo</button>
-          <button onClick={reset} title="Load the example RAG bot">Example</button>
+          {/* Missions and scenes bring their own blocks (Start again reloads them); the RAG example is for Free build. */}
+          {guide.t === 'free' && <button onClick={reset} title="Load the example RAG bot">Example</button>}
+          {picked.length > 1 && <button onClick={removePicked} title="Remove the selected blocks and their wires (Delete key)">✕ Remove {picked.length}</button>}
           <button onClick={clear} title="Remove every block">Clear</button>
         </div>
         <div className="zone filez" role="group" aria-label="File">
@@ -375,7 +391,6 @@ function Inner({ visible, shared, focus, onLesson, onLessonDone, mode, setMode }
           />
           <Notebook
             kind={selected?.data.kind ?? null} temp={temp} setTemp={setTemp} onLesson={onLesson}
-            onRemove={() => { if (!selected) return; snap(); setNodes(ns => ns.filter(n => n.id !== selected.id)); setEdges(es => es.filter(e => e.source !== selected.id && e.target !== selected.id)) }}
           />
         </div>
       </main>

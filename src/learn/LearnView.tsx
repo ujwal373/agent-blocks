@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { CHAPTERS, LESSONS } from '../data/lessons'
 import { hasScene } from '../data/scenes'
 import { Lab, LAB_TITLES } from './labs/Labs'
@@ -18,17 +18,22 @@ const PLAYED = 3
 
 export function LearnView({ cur, setCur, done, toggleDone, onTry, onLessonDone }: Props) {
   const x = LESSONS[cur]
-  // Touches on this lesson's lab. Lessons with canvas practice finish on the canvas; the rest finish here.
-  const [touch, setTouch] = useState<{ lesson: number; n: number }>({ lesson: -1, n: 0 })
-  const n = touch.lesson === cur ? touch.n : 0
-  const played = n >= PLAYED
+  // Touches on this lesson's lab are counted in a ref, so typing in a lab never waits on a re-render;
+  // state changes once, when the count reaches PLAYED. Lessons with canvas practice finish on the canvas.
+  const touches = useRef({ lesson: -1, n: 0 })
+  const [playedLesson, setPlayedLesson] = useState(-1)
+  const played = playedLesson === cur
   const scene = hasScene(cur)
   const isDone = done.has(x.t)
   const onPlay = () => {
-    const next = n + 1
-    setTouch({ lesson: cur, n: next })
-    if (next === PLAYED && !scene) onLessonDone(cur)
+    const t = touches.current
+    if (t.lesson !== cur) { t.lesson = cur; t.n = 0 }
+    t.n += 1
+    if (t.n !== PLAYED) return
+    setPlayedLesson(cur)
+    if (!scene) onLessonDone(cur)
   }
+
   // Going on to the next lesson means this one was read: tick it off.
   const goNext = () => { onLessonDone(cur, true); setCur(cur + 1) }
   const steps: [string, boolean][] = [['Read', played || isDone], ['Play with the lab', played || isDone], ...(scene ? [['Practise on the canvas', isDone] as [string, boolean]] : [])]
@@ -65,7 +70,7 @@ export function LearnView({ cur, setCur, done, toggleDone, onTry, onLessonDone }
         </div>
         {x.f && <><p className="label">The formula</p><pre>{x.f}</pre></>}
         {x.code && <><p className="label">In code</p><pre>{x.code}</pre></>}
-        {x.d && <div className="lab" onPointerDownCapture={onPlay} onInputCapture={onPlay} onKeyDownCapture={e => { if (e.key !== 'Tab') onPlay() }}>
+        {x.d && <div className="lab" onPointerDownCapture={onPlay} onKeyDownCapture={e => { if (e.key !== 'Tab') onPlay() }}>
           <h4>{LAB_TITLES[x.d]}</h4><Lab id={x.d} />
         </div>}
         {/* The natural next step appears once the learner has played with the lab. */}

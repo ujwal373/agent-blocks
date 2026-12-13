@@ -1,15 +1,14 @@
-import { BLOCKS, GROUP_COLOUR } from '../data/blocks'
 import type { BlockKind } from '../data/blocks'
+import { BLOCKS, GROUP_COLOUR } from '../data/blocks'
 import { lessonForBlock } from '../data/lessons'
-import { WORDS, softmax, cosine, NOTES, QUERIES } from '../lib/math'
 import { Bars } from '../learn/labs/Bars'
+import { cosine, NOTES, QUERIES, softmax, WORDS } from '../lib/math'
 import { useMode } from './mode'
 
 interface Props {
   kind: BlockKind | null
   temp: number
   setTemp: (t: number) => void
-  onRemove: () => void
   onLesson: (i: number) => void
 }
 
@@ -43,12 +42,13 @@ function MathPanel({ m, temp, setTemp }: { m: string; temp: number; setTemp: (t:
   return null
 }
 
-export function Notebook({ kind, temp, setTemp, onRemove, onLesson }: Props) {
+export function Notebook({ kind, temp, setTemp, onLesson }: Props) {
   const mode = useMode()
   if (!kind) return (
     <aside className="note">
       <h2>Notebook</h2>
       <p>Tap a block to open its page. Pick blocks from the pencil case, then join them by dragging from a block's right dot to another block's left dot.</p>
+      <p className="hint">To remove a block, press its ✕. To remove several, hold Shift and drag a box around them, then press Delete.</p>
     </aside>
   )
   const t = BLOCKS[kind]
@@ -67,7 +67,6 @@ export function Notebook({ kind, temp, setTemp, onRemove, onLesson }: Props) {
         {t.brk && <div className="warn"><b>What breaks:</b> {t.brk}</div>}
       </>}
       {li >= 0 && <button className="small" onClick={() => onLesson(li)}>Open the lesson</button>}
-      <button className="small" onClick={onRemove}>Remove block</button>
     </aside>
   )
 }

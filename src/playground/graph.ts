@@ -1,5 +1,6 @@
 import type { Edge, Node } from '@xyflow/react'
 import type { BlockKind, MathState } from '../data/blocks'
+import { BLOCKS, isMath } from '../data/blocks'
 import type { Check } from '../data/missions'
 import type { MathVal } from './mathflow'
 import { MATH_DEFAULT, mathPasses } from './mathflow'
@@ -153,4 +154,26 @@ export function needsRun(c: Check): boolean {
 /** Every maths goal inside a list of checks, including inside all and any. */
 export function mathChecks(cs: Check[]): Check[] {
   return cs.flatMap(c => c.type === 'math' ? [c] : c.type === 'all' || c.type === 'any' ? mathChecks(c.of) : [])
+}
+
+/**
+ * Run only makes sense once something is wired end to end: a starting block (one with no input,
+ * such as Your question or Your notes) reaches the Answer along wires, or two maths blocks are wired.
+ */
+export function canRun(nodes: BlockNode[], edges: Edge[]): boolean {
+  const kind: Record<string, BlockKind> = {}
+  nodes.forEach(n => (kind[n.id] = n.data.kind))
+  if (edges.some(e => isMath(kind[e.source]) && isMath(kind[e.target]))) return true
+  const out: Record<string, string[]> = {}
+  edges.forEach(e => (out[e.source] ??= []).push(e.target))
+  const seen = new Set<string>()
+  const todo = nodes.filter(n => !BLOCKS[n.data.kind].hasIn).map(n => n.id)
+  while (todo.length) {
+    const id = todo.pop()!
+    if (seen.has(id)) continue
+    seen.add(id)
+    if (kind[id] === 'output') return true
+    todo.push(...(out[id] ?? []))
+  }
+  return false
 }
